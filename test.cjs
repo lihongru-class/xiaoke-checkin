@@ -1,0 +1,2 @@
+const {chromium}=require('playwright');(async()=>{let b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']}),p=await b.newPage();p.on('pageerror',console.log);await p.goto('file://'+process.cwd()+'/index.html');await p.click('#egg button');await p.waitForTimeout(3100);for(let [width,height] of [[1230,790],[390,844]]){await p.setViewportSize({width,height});await p.waitForTimeout(650);await p.screenshot({path:'/tmp/c'+width+'.png'})}
+if(process.argv[2])await require('./flow.cjs')(p);await b.close()})().catch(e=>{console.error(e);process.exit(1)})
