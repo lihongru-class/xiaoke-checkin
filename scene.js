@@ -60,10 +60,27 @@ for(let i=0;i<62;i++){let a=i*Math.PI/31;ball(rug,ivory,4.73*Math.sin(a),.15,3.9
 let left=group(room,-5,0,-3.7),right=group(room,5,0,-4.5)
 shadow(left,0,.02,0,5,4)
 for(let i=0;i<6;i++)ball(left,i%2?'#e7a568':'#d69054',0,.14+i*.145,0,1.85+i*.04,.34,1.38+i*.04)
-ball(left,'#ffb5ac',0,.92,0,1.8,.41,1.42)
-let pillow=box(left,ivory,-.49,1.4,-.47,1.62,1,.51,.24);pillow.rotation.z=.23
+// Keep the original furniture footprint and turn it into an open care basket.
+ball(left,'#b87546',0,.89,0,1.74,.25,1.29)
+ball(left,'#e8ac71',0,.97,0,1.91,.17,1.44)
+ball(left,'#9d603e',0,1.04,0,1.62,.13,1.15)
+for(let i=0;i<34;i++){
+ const a=i*Math.PI/17
+ ball(left,i%2?'#f2c18c':'#dc9b61',1.79*Math.sin(a),.98,1.31*Math.cos(a),.149,.136,.135)
+}
+const towel=box(left,'#ffd0bd',-.72,1.28,-.26,1.23,.46,1.14,.19)
+towel.rotation.y=-.23
+box(left,'#fff2dc',-.72,1.51,-.26,1.13,.12,1.04,.054).rotation.y=-.23
+const sponge=box(left,'#ffb462',.69,1.36,.28,1.02,.4,.87,.17)
+sponge.rotation.y=.23
+for(let i=0;i<6;i++)ball(left,'#e88b46',.45+i%3*.23,1.563,.1+Math.floor(i/3)*.29,.05,.017,.048)
+ball(left,mint,.65,1.49,-.62,.478)
+ball(left,ivory,.53,1.7,-.216,.16,.112,.056)
+const comb=group(left,-.29,1.41,.72)
+comb.rotation.y=.47
+box(comb,'#a883ca',0,0,0,1.28,.16,.27,.076)
+for(let i=-4;i<=4;i++)box(comb,'#c3a2e3',i*.13,0,.187,.085,.127,.29,.037)
 function flower(p,x,y,z){for(let i=0;i<5;i++)ball(p,ivory,x+.24*Math.sin(i*1.257),y+.24*Math.cos(i*1.257),z,.19);ball(p,gold,x,y,z+.12,.19)}
-flower(left,.45,1.57,-.06)
 shadow(right,0,.02,0,5,3)
 box(right,wood,0,1.07,0,3.4,2.14,1.36,.16)
 box(right,'#ac6948',0,1.1,.65,3,.0+1.66,.1)

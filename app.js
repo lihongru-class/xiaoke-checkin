@@ -4,7 +4,7 @@ import {action,dress,goRoom,updateRoom,setNight} from './scene.js'
 const $=q=>document.querySelector(q),dlg=$('dialog'),day=()=>new Date().toLocaleDateString('sv-SE'),key='xiaoke.1'
 let s=JSON.parse(localStorage.getItem(key)||'null')||{coins:20,tickets:1,items:[2,0,0,0,0,0],xp:0,sound:true,days:{},tasks:[['📖','看绘本',5,10,'17:00'],['🎨','画画',10,15,'18:00'],['🧩','拼拼图',3,10,'19:00'],['🧸','收玩具',0,5,'20:00']].map(([icon,name,min,pay,time],id)=>({id,name,icon,min,pay,time}))}
 let today,mode='',voice='',timeout,spin=false,ac
-const goods=[['🍎','苹果',5,5],['🥛','牛奶',8,10],['🍰','蛋糕',12,16],['⚽','皮球',15],['🧢','花帽子',20],['🌸','樱花墙',30]]
+const goods=[['🍎','苹果',1,5],['🥛','牛奶',1,10],['🍰','蛋糕',1,16],['⚽','皮球',1],['🧢','花帽子',1],['🌸','樱花墙',1]]
 const nightButton=$('#night')
 const bedtime=s.bedtime??={enabled:false,off:'20:30',on:'07:00'}
 function nextOccurrence(now,time){
@@ -58,7 +58,8 @@ syncNight()
 today=s.days[day()]??={done:[],alerts:[]}
 let n=s.tasks.filter(t=>today.done.includes(t.id)).length,l=Math.min(3,1+Math.floor(s.xp/40))
 dress(s.hat,s.rose,l)
-$('#profile').innerHTML='<i>'+iconHTML('cat')+'</i><div>小橘　Lv.'+l+'<small><meter min=0 max=40 value='+ (l===3?40:s.xp%40)+'></meter> '+(l==3?'长大啦':s.xp%40+' / 40')+'</small></div>'
+$('#profile').innerHTML='<i>'+iconHTML('cat')+'</i><div><span class=pet-name></span><small><meter min=0 max=40 value='+ (l===3?40:s.xp%40)+'></meter> '+(l==3?'长大啦':s.xp%40+' / 40')+'</small></div>'
+$('#profile .pet-name').textContent=(s.profile?.petName||'小橘')+' · Lv.'+l
 $('#money').innerHTML=iconHTML('🪙')+s.coins
 $('#sound').innerHTML=art(s.sound?'sound':'mute')
 $('#tasks').dataset.timer=s.timer?'yes':'no';$('#tasks').innerHTML='<i>'+iconHTML('⭐')+'</i> '+(s.timer?(ready()?'去打卡':'继续专注'):'今日任务 '+n+'/'+s.tasks.length)
@@ -147,6 +148,7 @@ case 'night':{
  if(night)toast('夜深了，小朋友该睡觉啦。')
  break}
 case 'bedtime':bedtimeForm();break
+case 'profile':profileForm();break
 case 'sound':s.sound=!s.sound;window.speechSynthesis?.cancel();toast(s.sound?'点星星做任务，点小猫一起玩！':'已静音');break
 case 'history':page(a,'成长记录','看看我们一起完成了多少任务','<p>🌱 成长值 '+s.xp+'</p>'+Object.entries(s.days).reverse().map(([date,d])=>'<p>'+date+'　⭐ × '+d.done.length+'</p>').join(''));break
 case 'tasks':tasks();break
@@ -171,7 +173,7 @@ let n=2+Math.floor(Math.random()*7),food=Math.random()<.35
 if(food)s.items[0]++;else s.coins+=n
 setTimeout(()=>{spin=false;beep(1100);page('prize','恭喜你！',food?'哇，是一颗苹果！':'哇，掉出来'+n+'枚金币！','<p style="font-size:56px">'+(food?'🍎 ×1':'🪙 +'+n)+'</p>'+btn(food?'feed':'close',food?'喂小橘':'🏠 回家','primary'))},950);break}
 case 'parent':page(a,'家长入口','请家长帮忙','<p>请选择 7 × 8 的答案</p><div class=row>'+[49,56,63].map(x=>btn(x===56?'manage':'close',x)).join('')+'</div>');break
-case 'manage':page(a,'每日任务管理','家长设置','<p>仅本机保存，提醒需保持页面打开并开启声音。</p><p>'+btn('bedtime','定时关灯'+(bedtime.enabled?' · '+bedtime.off:''))+'</p>'+s.tasks.map((x,j)=>'<p>'+btn('edit:'+j,x.icon+x.name+' · '+(x.time||'无提醒')+' · '+x.min+' 分钟 ✎')+'</p>').join('')+btn('edit:'+s.tasks.length,'＋ 新任务','primary'));break
+case 'manage':page(a,'每日任务管理','家长设置','<p>仅本机保存，提醒需保持页面打开并开启声音。</p><p>'+btn('profile','小朋友和小猫的资料')+'</p><p>'+btn('bedtime','定时关灯'+(bedtime.enabled?' · '+bedtime.off:''))+'</p>'+s.tasks.map((x,j)=>'<p>'+btn('edit:'+j,x.icon+x.name+' · '+(x.time||'无提醒')+' · '+x.min+' 分钟 ✎')+'</p>').join('')+btn('edit:'+s.tasks.length,'＋ 新任务','primary'));break
 case 'edit':if(s.timer?.id===t?.id&&t)return speak('请先结束任务');edit(i);break
 case 'del':if(confirm('删除这个任务？'))s.tasks.splice(i,1);run('manage');break
 }
@@ -192,7 +194,6 @@ document.addEventListener('click',e=>{
  }
  run(b.dataset.a)
 })
-document.querySelector('nav [data-a=care] i').innerHTML=iconHTML('🫧')
 render();if(s.timer)tasks()
 nightButton.innerHTML=art('moon')
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNight()})
@@ -201,5 +202,42 @@ let now=new Date().toTimeString().slice(0,5)
 for(let t of s.tasks)if(t.time===now&&!today.alerts.includes(t.id)&&!today.done.includes(t.id)&&!s.timer){today.alerts.push(t.id);save();beep();toast('到'+t.name+'的时间啦！')}},400)
 if(!s.adopted&&!s.timer){
 let egg=document.createElement('div');egg.id='egg';egg.innerHTML='<button aria-label="打开宠物盲盒">'+art('paw')+'</button><h2>点一点，猜猜我是谁？</h2>';sparks(egg);document.body.append(egg)
-egg.onclick=()=>{if(s.adopted)return;s.adopted=true;save();beep();egg.animate([{opacity:1},{opacity:0}],{duration:460}).onfinish=()=>egg.remove();action('hi');toast('你好呀，我是小橘！点点小星星，我们一起玩吧！')}
+egg.querySelector('button').onclick=()=>profileForm(egg)
+}
+function profileForm(egg=null){
+ const profile=s.profile
+ page('profile',egg?'给我取个名字吧':'小朋友和小猫的资料',
+  egg?'你好呀，给我取个名字吧！':'在这里可以修改你和小猫的名字。',
+  `<form class="profile-form">
+   <label>小猫的名字<input name="petName" maxlength="12" required autocomplete="off"></label>
+   <label>小朋友的名字<input name="childName" maxlength="24" required autocomplete="off"></label>
+   <label>小朋友的年龄<input name="age" type="number" min="1" max="17" step="1" required></label>
+   <small>名字可以填昵称。资料仅保存在这台设备的浏览器里。</small>
+   <div class="row"><button type="submit" class="primary">${egg?'见见我的小猫':'保存'}</button></div>
+  </form>`)
+ const form=dlg.querySelector('.profile-form')
+ form.elements.petName.value=profile?.petName??'小橘'
+ form.elements.childName.value=profile?.childName??''
+ form.elements.age.value=profile?.age??''
+ for(const field of [form.elements.petName,form.elements.childName]){
+  field.oninput=()=>field.setCustomValidity('')
+ }
+ form.onsubmit=event=>{
+  event.preventDefault()
+  const {petName,childName,age}=form.elements
+  for(const field of [petName,childName]){
+   if(!field.value.trim()){
+    field.setCustomValidity('请填一个名字。')
+    field.reportValidity()
+    return
+   }
+  }
+  s.profile={petName:petName.value.trim(),childName:childName.value.trim(),age:age.valueAsNumber}
+  if(!egg){run('manage');return}
+  s.adopted=true
+  egg.remove()
+  close()
+  action('hi')
+  toast('你好呀，我是'+s.profile.petName+'！','你好呀！以后我们就是好朋友啦。')
+ }
 }

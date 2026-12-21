@@ -83,10 +83,8 @@ body nav #tasks{min-width:0}
 body nav i,body nav #tasks i{height:23px}
 }
 @media(max-width:362px){body nav button[data-a=store]{display:none}}
-body:not([data-view="0"]) nav button[data-a=care],body:not([data-view="0"]) nav button[data-a=store],body nav button[data-a=store]{display:none}
 body nav button[data-side]{font-size:14px;white-space:nowrap}
 body nav button[data-side] span{font-size:14px}
-body nav button[data-a=care]{padding:0;width:46px}
 body nav button[data-side] b{line-height:1}
 @media(max-width:405px){
  body nav button[data-side] span{font-size:0}
@@ -139,3 +137,10 @@ body[data-night=true]{background:#253557}
  #profile i .figurine{width:21px;height:21px}
  #money .figurine{width:23px;height:23px}
 }
+
+.profile-form{display:grid;gap:12px;margin-top:16px}
+.profile-form input{display:block;width:100%;margin-top:4px}
+.profile-form .row{margin:0}
+#profile .pet-name{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+@media(max-width:420px){#profile .pet-name{max-width:4.8em}}
+body nav button[data-a=store]{display:none}
