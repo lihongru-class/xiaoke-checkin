@@ -66,8 +66,14 @@ box(right,mint,.84,.79,.61,1.21,.97,.86,.13);box(right,ivory,.84,.9,1.05,.56,.23
 box(right,pink,.79,2.65,0,1,.85,.91,.22)
 for(let i=-2;i<=2;i++)ball(right,i%2?'#479977':'#8ac575',.79+i*.28,3.39-Math.abs(i)*.1,0,.23,.65,.23).rotation.z=-i*.52
 ball(right,gold,-.64,2.73,0,.48);ball(right,gold,-.44,3.16,0,.34);ball(right,brown,-.38,3.22,.31,.047);ball(right,'#ef7944',-.18,3.1,.23,.23,.085,.15)
-for(let p of [left,right]){
-let sign=group(p,0,p==left?3.62:4.42,-1.35);box(sign,wood,0,0,0,2,1.88,.17);box(sign,ivory,0,0,.1,1.81,1.69,.08);box(sign,p==left?'#ffc678':mint,0,0,.18,1.53,1.41,.07);flower(sign,0,0,.28)}
+// Hang the pictures on the wall so they follow its cutaway during rotation.
+for(const [x,y,color] of [[-4.48,3.62,'#ffc678'],[4.48,4.42,mint]]){
+ const frame=group(panel,x,y,-5.98)
+ box(frame,wood,0,0,0,2,1.88,.17)
+ box(frame,ivory,0,0,.1,1.81,1.69,.08)
+ box(frame,color,0,0,.18,1.53,1.41,.07)
+ flower(frame,0,0,.28)
+}
 // Each side has its own furniture group and a cutaway wall facing the room.
 const sides=[room,group(scene),group(scene),group(scene)]
 for(let j=1;j<4;j++){
