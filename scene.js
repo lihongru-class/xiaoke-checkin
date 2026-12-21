@@ -15,11 +15,29 @@ let cv=document.createElement('canvas');cv.width=cv.height=128;let ctx=cv.getCon
 let sm=new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false})
 function shadow(p,x,y,z,w,h){let o=mesh(p,new T.PlaneGeometry(w,h),sm,x,y,z);o.rotation.x=-Math.PI/2;return o}
 const room=group(scene),panel=group(room)
-let wall=box(panel,'#a2ded6',0,5,-6.3,44,13,.5)
-for(let x=-20;x<=20;x+=.7)box(panel,'#b4e6db',x,5,-6.04,.19,12,.02)
+const wallWidth=16.2
+const windowOpening={width:4.64,bottom:1.38,top:5.46}
+const wallSections=[]
+function buildWall(parent,hasWindow=false){
+ const {width,bottom,top}=windowOpening
+ const edge=(wallWidth-width)/2
+ const sections=hasWindow?[
+  [-(width+edge)/2,0,edge,11.5],[(width+edge)/2,0,edge,11.5],
+  [0,0,width,bottom],[0,top,width,11.5-top]
+ ]:[[0,0,wallWidth,11.5]]
+ wallSections.push({parent,sections})
+ for(const [x,y,w,h] of sections){
+  box(parent,'#a2ded6',x,y+h/2,-6.3,w,h,.5,.012)
+  for(let stripeX=-7.7;stripeX<8;stripeX+=.7){
+   const start=Math.max(stripeX-.095,x-w/2),end=Math.min(stripeX+.095,x+w/2)
+   if(end>start)box(parent,'#b4e6db',(start+end)/2,y+h/2,-6.047,end-start,h,.008,.003)
+  }
+ }
+ box(parent,ivory,0,.29,-5.95,wallWidth,.58,.21)
+}
+buildWall(panel,true)
 for(let i=-9;i<19;i++)for(let j=-3;j<=3;j++)box(scene,['#f4c38f','#f9cf9e','#f7c897'][(i+j+15)%3],j*6+i%2*3,-.14,i*1.45-5.4,6,.28,1.45,.026)
-box(panel,ivory,0,.29,-5.9,40,.58,.3)
-let win=group(room,0,3.42,-5.78)
+let win=group(panel,0,3.42,-6.24)
 box(win,wood,0,0,0,4.94,4.42,.32,.3)
 box(win,ivory,0,0,.12,4.8,4.3,.34,.25)
 box(win,new T.MeshBasicMaterial({color:'#92dcfa'}),0,0,.31,4.36,3.86,.1)
@@ -55,8 +73,8 @@ const sides=[room,group(scene),group(scene),group(scene)]
 for(let j=1;j<4;j++){
  const side=sides[j]
  side.rotation.y=j*Math.PI/2
- side.add(panel.clone())
- side.children[0].position.z=j%2?-1.8:0
+ const sidePanel=group(side,0,0,j%2?-1.8:0)
+ buildWall(sidePanel)
 }
 const stacks=group(sides[1],0,0,-6.9)
 const entry=group(sides[2],0,0,-5.7)
@@ -376,7 +394,14 @@ if(tileImage){
  if(tileImage.complete)paintPaper()
  else tileImage.addEventListener('load',paintPaper)
  const material=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false})
- for(const side of sides)wallpaper.push(mesh(side,new T.PlaneGeometry(34,11.3),material,0,6.2,side===room||side===sides[2]?-6.01:-7.81))
+ for(const {parent,sections} of wallSections){
+  for(const [x,y,w,h] of sections){
+   const geometry=new T.PlaneGeometry(w,h)
+   const uv=geometry.attributes.uv
+   for(let i=0;i<uv.count;i++)uv.setXY(i,((uv.getX(i)-.5)*w+x+wallWidth/2)/wallWidth,(uv.getY(i)*h+y)/11.5)
+   wallpaper.push(mesh(parent,geometry,material,x,y+h/2,-6.035))
+  }
+ }
 }
 let bubbles=Array.from({length:24},()=>ball(scene,new T.MeshStandardMaterial({color:'#c1faff',transparent:true,opacity:.68}),0,0,0,.16))
 const canvas=r.domElement
@@ -403,7 +428,7 @@ function resize(){
 }
 resize()
 export function action(a,foodId=-1){meal=foodId;resetIdle();act=a;start=performance.now()/1000;until=-1}
-export function dress(h,b,l){base.scale.setScalar(.93+l*.054);hat.visible=!!h;wallpaper.forEach(o=>o.visible=!!b);wall.material.color.set(b?'#f1bbd7':'#a2ded6')}
+export function dress(h,b,l){base.scale.setScalar(.93+l*.054);hat.visible=!!h;wallpaper.forEach(o=>o.visible=!!b);const color=b?'#f1bbd7':'#a2ded6';const wallMaterial=mats['#a2ded6'];wallMaterial.color.set(color);cutawayMaterials.get(wallMaterial).color.set(color)}
 // All resting postures share the same joints. Blend from the current pose on interruption.
 const closed=eyes.map(e=>cord(e.parent,brown,[[-.235,.012,.126],[0,-.067,.174],[.235,.012,.126]],.029))
 const tile=document.createElement('canvas')
@@ -541,7 +566,16 @@ function orbit(dt){
  fill.intensity=focus*(.68+.43*Math.sin(yaw))
  cam.zoom=1-.085*focus
  cam.updateProjectionMatrix()
- sides.forEach((side,i)=>side.visible=Math.cos(i*turn-yaw)>.001)
+ sides.forEach((side,i)=>{
+  const facing=Math.cos(i*turn-yaw)
+  if(i!==0){side.visible=facing>.001;return}
+  // Lower the window and its wall as a single cutaway before they can block the room.
+  const reveal=smooth(facing,-.10,.28)
+  panel.visible=reveal>.001
+  panel.position.y=-11.5*(1-reveal)
+  room.visible=facing>-.10
+  left.visible=right.visible=facing>0
+ })
  if(current!==idx){
   current=idx
   document.body.dataset.view=idx
@@ -694,3 +728,19 @@ export function bake(){
  mini.dispose()
  return output
 }
+
+// Clip the lowered cutaway at the floor without squashing the window geometry.
+const floorCut=new T.Plane(new T.Vector3(0,1,0),0)
+r.localClippingEnabled=true
+const cutawayMaterials=new Map()
+panel.traverse(object=>{
+ if(!object.isMesh)return
+ const material=object.material
+ if(!cutawayMaterials.has(material)){
+  const copy=material.clone()
+  copy.clippingPlanes=[floorCut]
+  copy.clipShadows=true
+  cutawayMaterials.set(material,copy)
+ }
+ object.material=cutawayMaterials.get(material)
+})
