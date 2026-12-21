@@ -218,7 +218,8 @@ export function updateRoom(tasks,completed,timer){
 }
 function pick(e){
  const ray=new T.Raycaster()
- ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
+ const bounds=canvas.getBoundingClientRect()
+ ray.setFromCamera({x:(e.clientX-bounds.left)/bounds.width*2-1,y:1-(e.clientY-bounds.top)/bounds.height*2},cam)
  const hit=ray.intersectObjects(hits,false).find(h=>{
   for(let n=h.object;n;n=n.parent)if(!n.visible)return false
   return true
@@ -378,11 +379,29 @@ if(tileImage){
  for(const side of sides)wallpaper.push(mesh(side,new T.PlaneGeometry(34,11.3),material,0,6.2,side===room||side===sides[2]?-6.01:-7.81))
 }
 let bubbles=Array.from({length:24},()=>ball(scene,new T.MeshStandardMaterial({color:'#c1faff',transparent:true,opacity:.68}),0,0,0,.16))
+const canvas=r.domElement
 let W,start=0,act=''
+let viewportWidth=0,viewportHeight=0,pixelRatio=0
 function resize(){
-let a=innerWidth/innerHeight,H=Math.max(9.4,5.22/a);W=H*a;board.scale.x=Math.min(1,W/7.04);cam.left=-W/2;cam.right=W/2;cam.top=H/2;cam.bottom=-H/2;cam.updateProjectionMatrix();r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(innerWidth,innerHeight,false)
-let k=Math.min(1,W/12);left.position.x=-Math.min(6,Math.max(2.34,W*.326));right.position.x=-left.position.x;left.scale.setScalar(Math.max(.52,k));right.scale.copy(left.scale);rug.scale.x=Math.min(1,W/8)}
-onresize=resize;resize()
+ const width=canvas.clientWidth,height=canvas.clientHeight
+ const ratio=Math.min(devicePixelRatio,2)
+ if(!width||!height||(width===viewportWidth&&height===viewportHeight&&ratio===pixelRatio))return
+ viewportWidth=width;viewportHeight=height;pixelRatio=ratio
+ const aspect=width/height,heightInRoom=Math.max(9.4,5.22/aspect)
+ W=heightInRoom*aspect
+ board.scale.x=Math.min(1,W/7.04)
+ Object.assign(cam,{left:-W/2,right:W/2,top:heightInRoom/2,bottom:-heightInRoom/2})
+ cam.updateProjectionMatrix()
+ r.setPixelRatio(ratio)
+ r.setSize(width,height,false)
+ const furnitureScale=Math.max(.52,Math.min(1,W/12))
+ left.position.x=-Math.min(6,Math.max(2.34,W*.326))
+ right.position.x=-left.position.x
+ left.scale.setScalar(furnitureScale)
+ right.scale.copy(left.scale)
+ rug.scale.x=Math.min(1,W/8)
+}
+resize()
 export function action(a,foodId=-1){meal=foodId;resetIdle();act=a;start=performance.now()/1000;until=-1}
 export function dress(h,b,l){base.scale.setScalar(.93+l*.054);hat.visible=!!h;wallpaper.forEach(o=>o.visible=!!b);wall.material.color.set(b?'#f1bbd7':'#a2ded6')}
 // All resting postures share the same joints. Blend from the current pose on interruption.
@@ -480,16 +499,16 @@ food.forEach((o,i)=>{
 toy.rotation.z=.52-u*3
 toy.visible=a=='play';toy.position.set(1.52*s(u*5),.7+Math.abs(s(u*6)),1.44)
 bubbles.forEach((b,i)=>{b.visible=a=='wash';if(b.visible)b.position.set(1.35*s(i*21+u),((u+i*.31)%2)*2,1.53)})
-orbit(dt);r.render(scene,cam)}
+resize();orbit(dt);r.render(scene,cam)}
 requestAnimationFrame(frame)
 // Track strokes in the projected head ellipse, including when lying down.
-const canvas=r.domElement
 canvas.style.touchAction='none'
 let finger=null,lean=0,targetLean=0,pleasure=0,until=-1
 function touchPoint(e){
  const point=head.getWorldPosition(new T.Vector3()).project(cam)
- const unit=innerWidth/W*base.scale.x*cam.zoom
- return {x:(e.clientX-(point.x+1)*innerWidth/2)/unit,y:(e.clientY-(1-point.y)*innerHeight/2)/unit}
+ const bounds=canvas.getBoundingClientRect()
+ const unit=bounds.width/W*base.scale.x*cam.zoom
+ return {x:(e.clientX-bounds.left-(point.x+1)*bounds.width/2)/unit,y:(e.clientY-bounds.top-(1-point.y)*bounds.height/2)/unit}
 }
 function stroke(e){
  const {x}=touchPoint(e)
@@ -552,7 +571,7 @@ canvas.onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId)return
  const dx=e.clientX-drag.x
  if(Math.abs(dx)>7)drag.moving=true
- if(drag.moving)destination=drag.angle-dx*turn/Math.min(480,innerWidth*.62)
+ if(drag.moving)destination=drag.angle-dx*turn/Math.min(480,viewportWidth*.62)
 }
 canvas.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId)return

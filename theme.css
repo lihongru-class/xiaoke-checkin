@@ -120,3 +120,9 @@ button.glass.spin img{animation:shake .15s infinite alternate}
 .pause-mark{background:linear-gradient(90deg,currentColor 33%,transparent 33% 66%,currentColor 66%)}
 #toast{bottom:auto;top:max(13vh,85px);font-size:15px;pointer-events:none}
 @media(max-height:550px){#toast{top:15px;font-size:13px;padding:6px 12px}}
+
+header{
+ width:min(94%,1300px,calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
+ top:max(8px,3dvh,env(safe-area-inset-top));
+}
+body nav{bottom:max(3dvh,calc(env(safe-area-inset-bottom) + 6px))}
