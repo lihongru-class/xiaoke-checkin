@@ -18,6 +18,8 @@ draw:circ(30,22,19,'#c5eff7')+circ(22,22,7,'#ffa899')+circ(37,18,7,'#ffd269')+ci
 tasks:star+face,
 sound:path('M7 24H17L31 12V48L17 36H7Z','#ffc667')+path('M39 21q8 9 0 18M46 14q14 16 0 32'),
 mute:path('M7 24H17L31 12V48L17 36H7Z','#ccc')+path('M39 24l12 12M51 24L39 36'),
+moon:path('M42 43A22 22 0 0 1 24 8C3 13 4 44 25 51Q38 54 49 41Q46 43 42 43Z','#ffcf63')+path('M44 10v12m-6-6h12', 'none'),
+sun:circ(30,30,12,'#ffc95e')+path('M30 5v7m0 36v7M5 30h7m36 0h7M12 12l5 5m26 26l5 5m0-36l-5 5M17 43l-5 5'),
 parent:path('M24 6H36L38 12L44 15L50 14L56 24L51 30L56 36L50 46L44 45L38 48L36 54H24L22 48L16 45L10 46L4 36L9 30L4 24L10 14L16 15L22 12Z','#a3d8cb')+circ(30,30,9,'white'),
 paw:path('M14 41Q30 9 46 41Q50 54 30 49Q10 54 14 41Z','#fff4dc')+[ [10,26],[22,14],[38,14],[50,26] ].map(([x,y])=>circ(x,y,5,'#fff4dc')).join('')
 }

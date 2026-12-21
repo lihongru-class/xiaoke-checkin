@@ -40,9 +40,16 @@ for(let i=-9;i<19;i++)for(let j=-3;j<=3;j++)box(scene,['#f4c38f','#f9cf9e','#f7c
 let win=group(panel,0,3.42,-6.24)
 box(win,wood,0,0,0,4.94,4.42,.32,.3)
 box(win,ivory,0,0,.12,4.8,4.3,.34,.25)
-box(win,new T.MeshBasicMaterial({color:'#92dcfa'}),0,0,.31,4.36,3.86,.1)
+const sky=box(win,new T.MeshBasicMaterial({color:'#92dcfa'}),0,0,.31,4.36,3.86,.1)
 for(let x of [-1.3,.8])for(let i=-1;i<=1;i++)ball(win,'white',x+i*.39,x*.47,.39,.48,i?.25:.48,.05)
 for(let i=-2;i<=2;i++)ball(win,i%2?'#9ad87b':'#bde687',i*.83,-1.6,.42,.62,i%2?.67:.5,.08)
+const nightSky=group(win)
+const moonMaterial=new T.MeshBasicMaterial({color:'#ffe0a1'})
+ball(nightSky,moonMaterial,1.02,1.25,.47,.32,.32,.035)
+for(const [x,y] of [[-1.65,1.35],[-.87,1.53],[-.31,.63],[.38,1.08],[1.72,.64],[1.77,1.63]]){
+ ball(nightSky,moonMaterial,x,y,.47,.051,.051,.019)
+}
+nightSky.visible=false
 for(let i of [-1,1])box(win,ivory,0,i*.98,.53,4.45,.13,.13)
 box(win,ivory,0,0,.54,.15,4,.15)
 box(win,ivory,0,-2.08,.5,5.32,.22,1)
@@ -198,7 +205,8 @@ ball(machine,pink,0,4.68,0,.89,.24,.75)
 star(machine,0,4.98,0,.32)
 target(machine,'draw')
 plant(sides[3],-4.83,-6.34)
-const board=group(entry,0,3.41,.19)
+const taskWall=sides[2].children[0]
+const board=group(taskWall,0,3.41,-5.944)
 box(board,wood,0,0,0,6.74,4.56,.23,.11)
 box(board,'#ffc590',0,0,.11,6.61,4.46,.14)
 box(board,wood,0,-2.2,.28,6.97,.2,.61)
@@ -569,18 +577,20 @@ function orbit(dt){
  cam.position.set(cx+20*Math.sin(yaw),height+20*elevation,cz+20*Math.cos(yaw))
  cam.lookAt(cx,height,cz)
  fill.position.copy(cam.position)
- fill.intensity=focus*(.68+.43*Math.sin(yaw))
+ fill.intensity=roomNight?.18:focus*(.68+.43*Math.sin(yaw))
  cam.zoom=1-.085*focus
  cam.updateProjectionMatrix()
  sides.forEach((side,i)=>{
   const facing=Math.cos(i*turn-yaw)
-  if(i!==0){side.visible=facing>.001;return}
+  if(i!==0&&i!==2){side.visible=facing>.001;return}
   // Lower the window and its wall as a single cutaway before they can block the room.
   const reveal=smooth(facing,-.10,.28)
-  panel.visible=reveal>.001
-  panel.position.y=-11.5*(1-reveal)
-  room.visible=facing>-.10
-  left.visible=right.visible=facing>0
+  const wallPanel=side.children[0]
+  wallPanel.visible=reveal>.001
+  wallPanel.position.y=-11.5*(1-reveal)
+  side.visible=facing>-.10
+  if(i===0)left.visible=right.visible=facing>0
+  else entry.visible=facing>0
  })
  if(current!==idx){
   current=idx
@@ -739,7 +749,7 @@ export function bake(){
 const floorCut=new T.Plane(new T.Vector3(0,1,0),0)
 r.localClippingEnabled=true
 const cutawayMaterials=new Map()
-panel.traverse(object=>{
+for(const section of [panel,taskWall])section.traverse(object=>{
  if(!object.isMesh)return
  const material=object.material
  if(!cutawayMaterials.has(material)){
@@ -750,3 +760,15 @@ panel.traverse(object=>{
  }
  object.material=cutawayMaterials.get(material)
 })
+
+let roomNight=false
+export function setNight(enabled){
+ roomNight=enabled
+ const ambient=scene.children.find(light=>light.isHemisphereLight)
+ ambient.color.set(enabled?'#a7baff':'#fff9ed')
+ ambient.intensity=enabled?.87:1.55
+ sun.color.set(enabled?'#a3b6ff':'#fff2db')
+ sun.intensity=enabled?.55:2.45
+ sky.material.color.set(enabled?'#1d3269':'#92dcfa')
+ nightSky.visible=enabled
+}

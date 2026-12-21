@@ -126,3 +126,16 @@ header{
  top:max(8px,3dvh,env(safe-area-inset-top));
 }
 body nav{bottom:max(3dvh,calc(env(safe-area-inset-bottom) + 6px))}
+#night[aria-pressed=true]{background:#dce3ff}
+body[data-night=true]{background:#253557}
+.bedtime-toggle{display:flex;align-items:center;gap:10px}
+.bedtime-toggle input{width:23px;height:23px;min-width:23px}
+@media(max-width:420px){
+ header{gap:4px}
+ header > button{flex-shrink:0}
+ header .pill{padding-inline:5px}
+ #profile{flex-shrink:1;min-width:0}
+ #profile div{white-space:nowrap}
+ #profile i .figurine{width:21px;height:21px}
+ #money .figurine{width:23px;height:23px}
+}

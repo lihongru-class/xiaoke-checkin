@@ -1,12 +1,60 @@
 import {decorate,iconHTML} from './pictures.js'
 import {art,sparks} from './design.js'
-import {action,dress,goRoom,updateRoom} from './scene.js'
+import {action,dress,goRoom,updateRoom,setNight} from './scene.js'
 const $=q=>document.querySelector(q),dlg=$('dialog'),day=()=>new Date().toLocaleDateString('sv-SE'),key='xiaoke.1'
 let s=JSON.parse(localStorage.getItem(key)||'null')||{coins:20,tickets:1,items:[2,0,0,0,0,0],xp:0,sound:true,days:{},tasks:[['📖','看绘本',5,10,'17:00'],['🎨','画画',10,15,'18:00'],['🧩','拼拼图',3,10,'19:00'],['🧸','收玩具',0,5,'20:00']].map(([icon,name,min,pay,time],id)=>({id,name,icon,min,pay,time}))}
 let today,mode='',voice='',timeout,spin=false,ac
 const goods=[['🍎','苹果',5,5],['🥛','牛奶',8,10],['🍰','蛋糕',12,16],['⚽','皮球',15],['🧢','花帽子',20],['🌸','樱花墙',30]]
+const nightButton=$('#night')
+const bedtime=s.bedtime??={enabled:false,off:'20:30',on:'07:00'}
+function nextOccurrence(now,time){
+ const [hours,minutes]=time.split(':').map(Number)
+ const next=new Date(now)
+ next.setHours(hours,minutes,0,0)
+ if(next<=now)next.setDate(next.getDate()+1)
+ return next.getTime()
+}
+function syncNight(now=new Date()){
+ const nextOff=nextOccurrence(now,bedtime.off),nextOn=nextOccurrence(now,bedtime.on)
+ const scheduled=bedtime.enabled&&nextOn<nextOff
+ const override=bedtime.override
+ const night=override&&(!bedtime.enabled||now.getTime()<override.until)?override.night:scheduled
+ if(nightButton.getAttribute('aria-pressed')===String(night))return
+ nightButton.setAttribute('aria-pressed',String(night))
+ nightButton.innerHTML=art(night?'sun':'moon')
+ document.body.dataset.night=String(night)
+ setNight(night)
+}
+function bedtimeForm(){
+ page('bedtime','定时关灯','请家长设置睡觉时间',`
+ <form id="bedtime-form">
+ <label class="bedtime-toggle"><input type="checkbox" name="enabled" ${bedtime.enabled?'checked':''}> 每天自动切换夜晚模式</label>
+ <div class="row">
+ <label>关灯时间 <input type="time" name="off" value="${bedtime.off}" required></label>
+ <label>开灯时间 <input type="time" name="on" value="${bedtime.on}" required></label>
+ </div>
+ <p>按这台设备的当地时间执行。手动切换会持续到下一次定时切换。</p>
+ <div class="row">${btn('manage','返回')}<button type="submit" class="primary">保存</button></div>
+ </form>`)
+ const form=$('#bedtime-form')
+ form.elements.on.oninput=form.elements.off.oninput=()=>form.elements.on.setCustomValidity('')
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const {enabled,off,on}=form.elements
+  if(enabled.checked&&off.value===on.value){
+   on.setCustomValidity('关灯和开灯时间需要不同。')
+   on.reportValidity()
+   return
+  }
+  Object.assign(bedtime,{enabled:enabled.checked,off:off.value,on:on.value})
+  delete bedtime.override
+  syncNight()
+  run('manage')
+ }
+}
 function save(){localStorage.setItem(key,JSON.stringify(s))}
 function render(){
+syncNight()
 today=s.days[day()]??={done:[],alerts:[]}
 let n=s.tasks.filter(t=>today.done.includes(t.id)).length,l=Math.min(3,1+Math.floor(s.xp/40))
 dress(s.hat,s.rose,l)
@@ -50,7 +98,7 @@ function systemVoice(msg){
 window.speechSynthesis?.getVoices()
 function beep(freq=630){if(!s.sound||!window.AudioContext)return;ac??=new AudioContext();ac.resume();let o=ac.createOscillator(),g=ac.createGain();o.frequency.value=freq;o.type="sine";g.gain.value=.018;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.19);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.2)}
 function toast(msg,line=msg){clearTimeout(timeout);$('#toast').textContent=msg;decorate($('#toast'));timeout=setTimeout(()=>$('#toast').textContent='',2200);speak(line)}
-function btn(a,label,c=''){return '<button class="'+c+'" data-a="'+a+'">'+label+'</button>'}
+function btn(a,label,c=''){return '<button type="button" class="'+c+'" data-a="'+a+'">'+label+'</button>'}
 function card(a,icon,label,sub='',c=''){return btn(a,'<i>'+icon+'</i>'+label+'<small>'+sub+'</small>',c)}
 function page(m,title,msg,body){
 dlg.setAttribute('aria-label',title);mode=m;dlg.innerHTML='<div class=line>'+btn('repeat',art('sound'))+'<h2>'+title+'</h2>'+btn('close','✕')+'</div>'+body
@@ -91,6 +139,14 @@ beep()
 switch(a){
 case 'close':return close()
 case 'repeat':return speak(voice)
+case 'night':{
+ const now=new Date()
+ const night=nightButton.getAttribute('aria-pressed')!=='true'
+ bedtime.override={night,until:Math.min(nextOccurrence(now,bedtime.off),nextOccurrence(now,bedtime.on))}
+ syncNight(now)
+ if(night)toast('夜深了，小朋友该睡觉啦。')
+ break}
+case 'bedtime':bedtimeForm();break
 case 'sound':s.sound=!s.sound;window.speechSynthesis?.cancel();toast(s.sound?'点星星做任务，点小猫一起玩！':'已静音');break
 case 'history':page(a,'成长记录','看看我们一起完成了多少任务','<p>🌱 成长值 '+s.xp+'</p>'+Object.entries(s.days).reverse().map(([date,d])=>'<p>'+date+'　⭐ × '+d.done.length+'</p>').join(''));break
 case 'tasks':tasks();break
@@ -115,7 +171,7 @@ let n=2+Math.floor(Math.random()*7),food=Math.random()<.35
 if(food)s.items[0]++;else s.coins+=n
 setTimeout(()=>{spin=false;beep(1100);page('prize','恭喜你！',food?'哇，是一颗苹果！':'哇，掉出来'+n+'枚金币！','<p style="font-size:56px">'+(food?'🍎 ×1':'🪙 +'+n)+'</p>'+btn(food?'feed':'close',food?'喂小橘':'🏠 回家','primary'))},950);break}
 case 'parent':page(a,'家长入口','请家长帮忙','<p>请选择 7 × 8 的答案</p><div class=row>'+[49,56,63].map(x=>btn(x===56?'manage':'close',x)).join('')+'</div>');break
-case 'manage':page(a,'每日任务管理','家长设置','<p>仅本机保存，提醒需保持页面打开并开启声音。</p>'+s.tasks.map((x,j)=>'<p>'+btn('edit:'+j,x.icon+x.name+' · '+(x.time||'无提醒')+' · '+x.min+' 分钟 ✎')+'</p>').join('')+btn('edit:'+s.tasks.length,'＋ 新任务','primary'));break
+case 'manage':page(a,'每日任务管理','家长设置','<p>仅本机保存，提醒需保持页面打开并开启声音。</p><p>'+btn('bedtime','定时关灯'+(bedtime.enabled?' · '+bedtime.off:''))+'</p>'+s.tasks.map((x,j)=>'<p>'+btn('edit:'+j,x.icon+x.name+' · '+(x.time||'无提醒')+' · '+x.min+' 分钟 ✎')+'</p>').join('')+btn('edit:'+s.tasks.length,'＋ 新任务','primary'));break
 case 'edit':if(s.timer?.id===t?.id&&t)return speak('请先结束任务');edit(i);break
 case 'del':if(confirm('删除这个任务？'))s.tasks.splice(i,1);run('manage');break
 }
@@ -138,7 +194,9 @@ document.addEventListener('click',e=>{
 })
 document.querySelector('nav [data-a=care] i').innerHTML=iconHTML('🫧')
 render();if(s.timer)tasks()
-setInterval(()=>{if(s.days[day()]!==today)render();tick()
+nightButton.innerHTML=art('moon')
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNight()})
+setInterval(()=>{syncNight();if(s.days[day()]!==today)render();tick()
 let now=new Date().toTimeString().slice(0,5)
 for(let t of s.tasks)if(t.time===now&&!today.alerts.includes(t.id)&&!today.done.includes(t.id)&&!s.timer){today.alerts.push(t.id);save();beep();toast('到'+t.name+'的时间啦！')}},400)
 if(!s.adopted&&!s.timer){
