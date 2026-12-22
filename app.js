@@ -1,3 +1,4 @@
+import {wechatConfigured,openWechatQr,finishWechatQr,wechatStatus,logoutWechat} from './wechat.js'
 import {decorate,iconHTML} from './pictures.js'
 import {art,sparks} from './design.js'
 import {action,dress,goRoom,updateRoom,setNight} from './scene.js'
@@ -103,7 +104,7 @@ function btn(a,label,c=''){return '<button type="button" class="'+c+'" data-a="'
 function card(a,icon,label,sub='',c=''){return btn(a,'<i>'+icon+'</i>'+label+'<small>'+sub+'</small>',c)}
 function page(m,title,msg,body){
 dlg.setAttribute('aria-label',title);mode=m;dlg.innerHTML='<div class=line>'+btn('repeat',art('sound'))+'<h2>'+title+'</h2>'+btn('close','✕')+'</div>'+body
-decorate(dlg);dlg.querySelector('[data-a=repeat]').setAttribute('aria-label','再听一遍');if(!dlg.open)dlg.showModal();dlg.scrollTop=0;speak(msg)}
+decorate(dlg);dlg.querySelector('[data-a=repeat]').setAttribute('aria-label','再听一遍');if(!dlg.open)dlg.showModal();dlg.scrollTop=0;if(msg)speak(msg);else stopVoice()}
 function close(){stopVoice();mode='';dlg.close();render()}
 dlg.oncancel=e=>{e.preventDefault();if(!spin)close()}
 window.pat=()=>{beep();let a=['hi','wiggle','joy'][Math.floor(Math.random()*3)];action(a);const lines={hi:['嗨，你来啦！','我在这儿呢！'],wiggle:['跟我一起，扭一扭！','猜猜我的尾巴在哪儿？'],joy:['再摸摸我的小脑袋吧！','嘻嘻，好痒呀！']}[a];toast(lines[Math.floor(Math.random()*lines.length)])}
@@ -147,6 +148,7 @@ case 'night':{
  syncNight(now)
  if(night)toast('夜深了，小朋友该睡觉啦。')
  break}
+case 'wechat':showWechat();break
 case 'bedtime':bedtimeForm();break
 case 'profile':profileForm();break
 case 'sound':s.sound=!s.sound;window.speechSynthesis?.cancel();toast(s.sound?'点星星做任务，点小猫一起玩！':'已静音');break
@@ -173,7 +175,7 @@ let n=2+Math.floor(Math.random()*7),food=Math.random()<.35
 if(food)s.items[0]++;else s.coins+=n
 setTimeout(()=>{spin=false;beep(1100);page('prize','恭喜你！',food?'哇，是一颗苹果！':'哇，掉出来'+n+'枚金币！','<p style="font-size:56px">'+(food?'🍎 ×1':'🪙 +'+n)+'</p>'+btn(food?'feed':'close',food?'喂小橘':'🏠 回家','primary'))},950);break}
 case 'parent':page(a,'家长入口','请家长帮忙','<p>请选择 7 × 8 的答案</p><div class=row>'+[49,56,63].map(x=>btn(x===56?'manage':'close',x)).join('')+'</div>');break
-case 'manage':page(a,'每日任务管理','家长设置','<p>仅本机保存，提醒需保持页面打开并开启声音。</p><p>'+btn('profile','小朋友和小猫的资料')+'</p><p>'+btn('bedtime','定时关灯'+(bedtime.enabled?' · '+bedtime.off:''))+'</p>'+s.tasks.map((x,j)=>'<p>'+btn('edit:'+j,x.icon+x.name+' · '+(x.time||'无提醒')+' · '+x.min+' 分钟 ✎')+'</p>').join('')+btn('edit:'+s.tasks.length,'＋ 新任务','primary'));break
+case 'manage':page(a,'每日任务管理','家长设置','<p>仅本机保存，提醒需保持页面打开并开启声音。</p><p>'+btn('wechat','微信账号')+'</p><p>'+btn('profile','小朋友和小猫的资料')+'</p><p>'+btn('bedtime','定时关灯'+(bedtime.enabled?' · '+bedtime.off:''))+'</p>'+s.tasks.map((x,j)=>'<p>'+btn('edit:'+j,x.icon+x.name+' · '+(x.time||'无提醒')+' · '+x.min+' 分钟 ✎')+'</p>').join('')+btn('edit:'+s.tasks.length,'＋ 新任务','primary'));break
 case 'edit':if(s.timer?.id===t?.id&&t)return speak('请先结束任务');edit(i);break
 case 'del':if(confirm('删除这个任务？'))s.tasks.splice(i,1);run('manage');break
 }
@@ -203,6 +205,14 @@ for(let t of s.tasks)if(t.time===now&&!today.alerts.includes(t.id)&&!today.done.
 if(!s.adopted&&!s.timer){
 let egg=document.createElement('div');egg.id='egg';egg.innerHTML='<button aria-label="打开宠物盲盒">'+art('paw')+'</button><h2>点一点，猜猜我是谁？</h2>';sparks(egg);document.body.append(egg)
 egg.querySelector('button').onclick=()=>profileForm(egg)
+if(wechatConfigured){
+ const login=document.createElement('button')
+ login.type='button'
+ login.className='egg-login'
+ login.textContent='微信扫码登录'
+ login.onclick=showWechat
+ egg.append(login)
+}
 }
 function profileForm(egg=null){
  const profile=s.profile
@@ -241,3 +251,34 @@ function profileForm(egg=null){
   toast('你好呀，我是'+s.profile.petName+'！','你好呀！以后我们就是好朋友啦。')
  }
 }
+
+async function showWechat(){
+ page('wechat','微信账号','', '<p id="wechat-status" role="status">正在检查登录状态…</p>')
+ const status=$('#wechat-status')
+ if(!wechatConfigured){
+  status.textContent='微信扫码暂未开通。'
+  return
+ }
+ try{
+  const signedIn=await wechatStatus()
+  if(!status.isConnected)return
+  status.textContent=signedIn?'已登录微信账号':'用微信扫描授权页的二维码。'
+  const button=document.createElement('button')
+  button.className='primary'
+  button.textContent=signedIn?'退出登录':'微信扫码登录'
+  status.after(button)
+  button.onclick=async()=>{
+   button.disabled=true
+   try{
+    if(signedIn){await logoutWechat();if(status.isConnected)showWechat()}
+    else await openWechatQr()
+   }catch(error){
+    status.textContent=error.message
+    button.disabled=false
+   }
+  }
+ }catch(error){status.textContent=error.message}
+}
+finishWechatQr().then(signedIn=>{
+ if(signedIn)toast('微信登录成功。')
+}).catch(error=>toast(error.message))

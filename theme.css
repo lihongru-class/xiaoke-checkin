@@ -144,3 +144,7 @@ body[data-night=true]{background:#253557}
 #profile .pet-name{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 @media(max-width:420px){#profile .pet-name{max-width:4.8em}}
 body nav button[data-a=store]{display:none}
+#egg .egg-login{
+ width:auto;height:auto;margin-top:18px;padding:8px 22px;border-radius:24px;
+ background:#fff8e7;box-shadow:0 3px 0 #b9835e55;font-size:16px;animation:none
+}

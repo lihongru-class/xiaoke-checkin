@@ -22,3 +22,10 @@
 !/THREE-LICENSE.txt
 !/THIRD-PARTY.txt
 !/OFL.txt
+!/wechat.js
+!/supabase/
+!/supabase/functions/
+!/supabase/functions/wechat-login/
+!/supabase/functions/wechat-login/index.ts
+!/supabase/migrations/
+!/supabase/migrations/20261221000000_wechat_login.sql
