@@ -1,10 +1,28 @@
-import {wechatConfigured,openWechatQr,finishWechatQr,wechatStatus,logoutWechat} from './wechat.js'
 import {decorate,iconHTML} from './pictures.js'
 import {art,sparks} from './design.js'
 import {action,dress,goRoom,updateRoom,setNight} from './scene.js'
+import {createClient} from '@supabase/supabase-js'
+const SUPABASE_URL=typeof __SUPABASE_URL__==='string'?__SUPABASE_URL__:''
+const SUPABASE_PUBLISHABLE_KEY=typeof __SUPABASE_PUBLISHABLE_KEY__==='string'?__SUPABASE_PUBLISHABLE_KEY__:''
+const supabase=SUPABASE_URL&&SUPABASE_PUBLISHABLE_KEY?createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY):null
 const $=q=>document.querySelector(q),dlg=$('dialog'),day=()=>new Date().toLocaleDateString('sv-SE'),key='xiaoke.1'
-let s=JSON.parse(localStorage.getItem(key)||'null')||{coins:20,tickets:1,items:[2,0,0,0,0,0],xp:0,sound:true,days:{},tasks:[['📖','看绘本',5,10,'17:00'],['🎨','画画',10,15,'18:00'],['🧩','拼拼图',3,10,'19:00'],['🧸','收玩具',0,5,'20:00']].map(([icon,name,min,pay,time],id)=>({id,name,icon,min,pay,time}))}
+function defaultState(){
+ return {coins:20,tickets:1,items:[2,0,0,0,0,0],xp:0,sound:true,days:{},tasks:[['📖','看绘本',5,10,'17:00'],['🎨','画画',10,15,'18:00'],['🧩','拼拼图',3,10,'19:00'],['🧸','收玩具',0,5,'20:00']].map(([icon,name,min,pay,time],id)=>({id,name,icon,min,pay,time}))}
+}
+function normalizeState(raw){
+ const base=defaultState()
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return base
+ const state={...base,...raw}
+ if(!Array.isArray(state.items))state.items=base.items.slice()
+ if(!Array.isArray(state.tasks))state.tasks=base.tasks
+ if(!state.days||typeof state.days!=='object'||Array.isArray(state.days))state.days={}
+ return state
+}
+let s=normalizeState(JSON.parse(localStorage.getItem(key)||'null'))
 let today,mode='',voice='',timeout,spin=false,ac
+let user=null,authAvailable=Boolean(supabase),authChecked=false,authReady=false
+let syncTimer=0,syncPending=null,syncing=false,lastSyncAt=0,lastSyncError=''
+let authInFlight=null
 const goods=[['🍎','苹果',1,5],['🥛','牛奶',1,10],['🍰','蛋糕',1,16],['⚽','皮球',1],['🧢','花帽子',1],['🌸','樱花墙',1]]
 const nightButton=$('#night')
 const bedtime=s.bedtime??={enabled:false,off:'20:30',on:'07:00'}
@@ -53,7 +71,156 @@ function bedtimeForm(){
   run('manage')
  }
 }
-function save(){localStorage.setItem(key,JSON.stringify(s))}
+function save(){localStorage.setItem(key,JSON.stringify(s));queueSync()}
+function esc(value){return String(value??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))}
+function authErrorMessage(error){
+ const code=String(error?.code||'')
+ const message=String(error?.message||error||'')
+ const translations=[
+  ['Invalid phone number','手机号格式不对，请检查后重试'],
+  ['Unable to validate phone','手机号格式不对，请检查后重试'],
+  ['Invalid format','手机号格式不对，请检查后重试'],
+  ['invalid_phone','手机号格式不对，请检查后重试'],
+  ['Token has expired or is invalid','验证码不对或已过期，请重新获取'],
+  ['Invalid token','验证码不对或已过期，请重新获取'],
+  ['otp_expired','验证码不对或已过期，请重新获取'],
+  ['For security purposes','操作太频繁了，请稍后再试'],
+  ['SMS rate limit exceeded','验证码发送太频繁了，请稍后再试'],
+  ['over_sms_send_rate_limit','验证码发送太频繁了，请稍后再试'],
+  ['over_request_rate_limit','操作太频繁了，请稍后再试'],
+  ['Signups not allowed','当前项目暂时不允许注册新用户'],
+  ['signup_disabled','当前项目暂时不允许注册新用户'],
+  ['Phone provider is not enabled','短信登录尚未开启，请联系管理员'],
+  ['phone_provider_disabled','短信登录尚未开启，请联系管理员'],
+  ['SMS provider','短信服务尚未配置，请联系管理员'],
+  ['sms_send_failed','短信发送失败，请稍后再试'],
+  ['Failed to fetch','网络连接失败，请检查网络后再试'],
+  ['NetworkError','网络连接失败，请检查网络后再试'],
+ ]
+ const match=translations.find(([needle])=>message.includes(needle)||code.includes(needle))
+ return match?match[1]:(message||'操作失败，请稍后再试')
+}
+function queueSync(){
+ if(!user||!authReady||!supabase)return
+ syncPending=JSON.stringify(s)
+ clearTimeout(syncTimer)
+ syncTimer=setTimeout(flushSync,600)
+}
+async function flushSync(){
+ clearTimeout(syncTimer)
+ if(syncing||!user||!authReady||!syncPending||!supabase)return
+ syncing=true
+ try{
+  while(syncPending&&user&&authReady){
+   const uid=user.id,snapshot=syncPending
+   syncPending=null
+   const {error}=await supabase.from('player_saves').upsert({
+    user_id:uid,
+    state:JSON.parse(snapshot),
+    updated_at:new Date().toISOString()
+   },{onConflict:'user_id'})
+   if(error)throw error
+   if(user?.id===uid){lastSyncAt=Date.now();lastSyncError=''}
+  }
+ }catch(error){
+  if(user)lastSyncError=authErrorMessage(error)
+ }finally{syncing=false}
+ showSyncStatus()
+}
+function showSyncStatus(){
+ const el=$('#auth-status')
+ if(!el)return
+ el.textContent=lastSyncError?('上次同步失败：'+lastSyncError):lastSyncAt?('已同步 · '+new Date(lastSyncAt).toLocaleTimeString()):(user?'已登录，正在同步…':'')
+}
+async function loadCloudSave(){
+ const {data,error}=await supabase.from('player_saves').select('state,updated_at').eq('user_id',user.id).maybeSingle()
+ if(error)throw error
+ authReady=false
+ if(data?.state){
+  s=normalizeState(data.state)
+  localStorage.setItem(key,JSON.stringify(s))
+  lastSyncAt=Date.parse(data.updated_at)||Date.now()
+  render()
+ }else{
+  lastSyncAt=0
+ }
+ authReady=true
+ if(!data?.state){syncPending=JSON.stringify(s);flushSync()}
+}
+async function applySession(nextUser,isNew){
+ user=nextUser
+ authAvailable=true;authChecked=true;authReady=false
+ lastSyncAt=0;lastSyncError='';syncPending=null;clearTimeout(syncTimer)
+ let syncFailed=false
+ try{await loadCloudSave()}catch(error){syncFailed=true;lastSyncError=authErrorMessage(error)}
+ if((s.adopted||s.timer)&&$('#egg'))$('#egg').remove()
+ mode='';if(dlg.open)dlg.close()
+ render()
+ run('manage')
+ if(syncFailed)toast('已登录，但读取云端存档失败：'+lastSyncError)
+ else toast(isNew?'注册成功，当前进度已保存到账号':'登录成功，已读取你的存档')
+}
+function normalizePhone(value){
+ const raw=String(value||'').replace(/[\s\-()]/g,'')
+ if(/^\+?86[1-9]\d{9}$/.test(raw))return '+86'+raw.replace(/^\+?86/,'')
+ if(/^1[3-9]\d{9}$/.test(raw))return '+86'+raw
+ if(/^\+\d{6,15}$/.test(raw))return raw
+ return ''
+}
+function maskPhone(phone){
+ return phone.replace(/^(\+\d{1,3})(\d{3})\d{4}(\d{4})$/,'$1 $2****$4')
+}
+async function requestSmsCode(phone){
+ if(!supabase)throw new Error('登录服务还没有配置')
+ const {error}=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true}})
+ if(error)throw new Error(authErrorMessage(error))
+}
+async function verifySmsCode(phone,code){
+ if(!supabase)throw new Error('登录服务还没有配置')
+ const {data,error}=await supabase.auth.verifyOtp({phone,token:code,type:'sms'})
+ if(error)throw new Error(authErrorMessage(error))
+ if(!data.session||!data.user)throw new Error('验证码验证没有完成，请再试一次')
+ const created=Date.parse(data.user.created_at||'')
+ const isNew=Number.isFinite(created)&&Date.now()-created<120000
+ await applySession(data.user,isNew)
+}
+async function logoutAccount(){
+ if(!confirm('退出后会清除本机上显示的存档（云端仍保留）。确定退出吗？'))return
+ if(supabase){
+  const {error}=await supabase.auth.signOut()
+  if(error){toast(authErrorMessage(error));return}
+ }
+ user=null;authReady=false;lastSyncAt=0;lastSyncError='';syncPending=null;clearTimeout(syncTimer)
+ localStorage.removeItem(key)
+ s=normalizeState(null)
+ mode='';if(dlg.open)dlg.close()
+ render()
+ run('manage')
+ showAdoptionEgg()
+ toast('已退出登录')
+}
+function initAuth(){
+ if(authInFlight)return authInFlight
+ authInFlight=(async()=>{
+  authAvailable=Boolean(supabase)
+  if(supabase){
+   try{
+    const {data,error}=await supabase.auth.getSession()
+    if(error)throw error
+    if(data.session?.user){
+     user=data.session.user
+     try{await loadCloudSave()}catch(error){authReady=false;lastSyncError=authErrorMessage(error)}
+    }
+   }catch(error){
+    lastSyncError=authErrorMessage(error)
+   }
+  }
+ authChecked=true
+ if((s.adopted||s.timer)&&$('#egg'))$('#egg').remove()
+ else if(!s.adopted&&!s.timer&&!$('#egg')&&authChecked)showAdoptionEgg()
+ })()
+ return authInFlight
+}
 function render(){
 syncNight()
 today=s.days[day()]??={done:[],alerts:[]}
@@ -104,7 +271,7 @@ function btn(a,label,c=''){return '<button type="button" class="'+c+'" data-a="'
 function card(a,icon,label,sub='',c=''){return btn(a,'<i>'+icon+'</i>'+label+'<small>'+sub+'</small>',c)}
 function page(m,title,msg,body){
 dlg.setAttribute('aria-label',title);mode=m;dlg.innerHTML='<div class=line>'+btn('repeat',art('sound'))+'<h2>'+title+'</h2>'+btn('close','✕')+'</div>'+body
-decorate(dlg);dlg.querySelector('[data-a=repeat]').setAttribute('aria-label','再听一遍');if(!dlg.open)dlg.showModal();dlg.scrollTop=0;if(msg)speak(msg);else stopVoice()}
+decorate(dlg);dlg.querySelector('[data-a=repeat]').setAttribute('aria-label','再听一遍');if(!dlg.open)dlg.showModal();dlg.scrollTop=0;speak(msg)}
 function close(){stopVoice();mode='';dlg.close();render()}
 dlg.oncancel=e=>{e.preventDefault();if(!spin)close()}
 window.pat=()=>{beep();let a=['hi','wiggle','joy'][Math.floor(Math.random()*3)];action(a);const lines={hi:['嗨，你来啦！','我在这儿呢！'],wiggle:['跟我一起，扭一扭！','猜猜我的尾巴在哪儿？'],joy:['再摸摸我的小脑袋吧！','嘻嘻，好痒呀！']}[a];toast(lines[Math.floor(Math.random()*lines.length)])}
@@ -148,7 +315,6 @@ case 'night':{
  syncNight(now)
  if(night)toast('夜深了，小朋友该睡觉啦。')
  break}
-case 'wechat':showWechat();break
 case 'bedtime':bedtimeForm();break
 case 'profile':profileForm();break
 case 'sound':s.sound=!s.sound;window.speechSynthesis?.cancel();toast(s.sound?'点星星做任务，点小猫一起玩！':'已静音');break
@@ -175,7 +341,13 @@ let n=2+Math.floor(Math.random()*7),food=Math.random()<.35
 if(food)s.items[0]++;else s.coins+=n
 setTimeout(()=>{spin=false;beep(1100);page('prize','恭喜你！',food?'哇，是一颗苹果！':'哇，掉出来'+n+'枚金币！','<p style="font-size:56px">'+(food?'🍎 ×1':'🪙 +'+n)+'</p>'+btn(food?'feed':'close',food?'喂小橘':'🏠 回家','primary'))},950);break}
 case 'parent':page(a,'家长入口','请家长帮忙','<p>请选择 7 × 8 的答案</p><div class=row>'+[49,56,63].map(x=>btn(x===56?'manage':'close',x)).join('')+'</div>');break
-case 'manage':page(a,'每日任务管理','家长设置','<p>仅本机保存，提醒需保持页面打开并开启声音。</p><p>'+btn('wechat','微信账号')+'</p><p>'+btn('profile','小朋友和小猫的资料')+'</p><p>'+btn('bedtime','定时关灯'+(bedtime.enabled?' · '+bedtime.off:''))+'</p>'+s.tasks.map((x,j)=>'<p>'+btn('edit:'+j,x.icon+x.name+' · '+(x.time||'无提醒')+' · '+x.min+' 分钟 ✎')+'</p>').join('')+btn('edit:'+s.tasks.length,'＋ 新任务','primary'));break
+case 'account':accountPage();break
+case 'login':loginPage();break
+case 'logout':logoutAccount();break
+case 'manage':{
+ const accountLabel=user?'☁️ '+esc(user.phone||'已登录')+' · 已登录':authAvailable?'🔐 登录 / 注册（短信验证码）':'🔐 登录（未配置存档服务）'
+ page(a,'每日任务管理','家长设置','<p>'+(user?'资料已保存到账号，可换设备登录继续。':'未登录时资料只保存在这台设备。')+'提醒需保持页面打开并开启声音。</p><p>'+btn('account',accountLabel)+'</p><p>'+btn('profile','小朋友和小猫的资料')+'</p><p>'+btn('bedtime','定时关灯'+(bedtime.enabled?' · '+bedtime.off:''))+'</p>'+s.tasks.map((x,j)=>'<p>'+btn('edit:'+j,x.icon+x.name+' · '+(x.time||'无提醒')+' · '+x.min+' 分钟 ✎')+'</p>').join('')+btn('edit:'+s.tasks.length,'＋ 新任务','primary'));break
+}
 case 'edit':if(s.timer?.id===t?.id&&t)return speak('请先结束任务');edit(i);break
 case 'del':if(confirm('删除这个任务？'))s.tasks.splice(i,1);run('manage');break
 }
@@ -198,21 +370,93 @@ document.addEventListener('click',e=>{
 })
 render();if(s.timer)tasks()
 nightButton.innerHTML=art('moon')
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNight()})
+function flushOnHide(){
+ if(!user||!authReady||!supabase)return
+ if(syncPending)flushSync()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushOnHide();else syncNight()})
+window.addEventListener('pagehide',flushOnHide)
 setInterval(()=>{syncNight();if(s.days[day()]!==today)render();tick()
 let now=new Date().toTimeString().slice(0,5)
 for(let t of s.tasks)if(t.time===now&&!today.alerts.includes(t.id)&&!today.done.includes(t.id)&&!s.timer){today.alerts.push(t.id);save();beep();toast('到'+t.name+'的时间啦！')}},400)
-if(!s.adopted&&!s.timer){
-let egg=document.createElement('div');egg.id='egg';egg.innerHTML='<button aria-label="打开宠物盲盒">'+art('paw')+'</button><h2>点一点，猜猜我是谁？</h2>';sparks(egg);document.body.append(egg)
-egg.querySelector('button').onclick=()=>profileForm(egg)
-if(wechatConfigured){
- const login=document.createElement('button')
- login.type='button'
- login.className='egg-login'
- login.textContent='微信扫码登录'
- login.onclick=showWechat
- egg.append(login)
+initAuth()
+function showAdoptionEgg(){
+ if(s.adopted||s.timer||$('#egg'))return
+ let egg=document.createElement('div');egg.id='egg';egg.innerHTML='<button class="egg-pet" aria-label="打开宠物盲盒">'+art('paw')+'</button><h2>点一点，猜猜我是谁？</h2><a class="egg-login" href="#" role="button" data-a="account">已有账号？登录读取存档</a>';sparks(egg);document.body.append(egg)
+ egg.querySelector('.egg-pet').onclick=()=>profileForm(egg)
+ egg.querySelector('.egg-login').onclick=event=>event.preventDefault()
 }
+function authUnavailable(){
+ page('login','账号与存档','云端登录还没有配置','<p>当前构建没有配置 Supabase 登录信息，资料仍只保存在这台设备。</p><p>请检查 <code>.env.local</code> 中的 <code>SUPABASE_URL</code> 和 <code>SUPABASE_PUBLISHABLE_KEY</code>，然后重新构建。</p><p>'+btn('manage','返回')+'</p>')
+}
+function loginPage(notice='',phone=''){
+ if(!authAvailable)return authUnavailable()
+ const sent=Boolean(phone)
+ page('login','登录 / 注册','用手机号登录，每个账号的小屋进度都会保存在自己的云端存档里。',`
+ ${notice?'<p class=auth-error role=alert>'+esc(notice)+'</p>':''}
+ <form id="login-form" class="auth-form">
+  <label>手机号<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="请输入手机号" required value="${phone?esc(phone):''}" ${sent?'readonly':''}></label>
+  ${sent?`<label>短信验证码<input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6 位验证码" required></label>
+  <p class="auth-hint" id="auth-hint" role="status">验证码已发送到 ${esc(maskPhone(phone))}</p>
+  <p class="auth-error" id="auth-error" role="alert"></p>
+  <p><button type="submit" class="primary">登录 / 注册</button></p>
+  <p><button type="button" id="resend-code">重新获取验证码</button></p>`:`
+  <p class="auth-error" id="auth-error" role="alert"></p>
+  <p><button type="submit" class="primary">获取验证码</button></p>`}
+ </form>
+ <small>首次用手机号登录会自动创建账号；换设备时用同一个手机号登录即可继续。中国大陆手机号可直接输入 11 位数字。</small>
+ ${sent?'<p>'+btn('login','换个手机号')+'</p>':''}
+ <p>${btn('manage','返回家长设置')}</p>`)
+ const form=$('#login-form'),errorEl=$('#auth-error'),button=form.querySelector('button[type=submit]')
+ if(sent){
+  const hint=$('#auth-hint'),resend=$('#resend-code')
+  let remain=60
+  const clock=setInterval(()=>{
+   if(!resend.isConnected){clearInterval(clock);return}
+   remain=Math.max(0,remain-1)
+   resend.disabled=remain>0
+   resend.textContent=remain>0?'重新获取（'+remain+' 秒后）':'重新获取验证码'
+  },1000)
+  resend.disabled=true;resend.textContent='重新获取（60 秒后）'
+  resend.onclick=async()=>{
+   resend.disabled=true
+   try{
+    await requestSmsCode(phone)
+    hint.textContent='验证码已重新发送到 '+maskPhone(phone)
+    errorEl.textContent='';remain=60;resend.textContent='重新获取（60 秒后）'
+   }catch(error){errorEl.textContent=error.message;hint.textContent='';speak(error.message);resend.disabled=false}
+  }
+ }
+ form.onsubmit=async event=>{
+  event.preventDefault()
+  const data=new FormData(form)
+  const target=sent?phone:normalizePhone(data.get('phone'))
+  if(!target){errorEl.textContent='请输入正确的手机号，例如 13812345678 或 +8613812345678';speak(errorEl.textContent);return}
+  const code=sent?String(data.get('code')||'').replace(/\s/g,''):''
+  if(sent&&!/^\d{6}$/.test(code)){errorEl.textContent='请输入 6 位数字验证码';speak(errorEl.textContent);return}
+  button.disabled=true;errorEl.textContent=''
+  try{
+   if(sent)await verifySmsCode(target,code)
+   else{await requestSmsCode(target);loginPage('',target)}
+  }catch(error){errorEl.textContent=error.message;speak(error.message)}
+  finally{button.disabled=false}
+ }
+}
+function accountPage(){
+ if(!authChecked){
+  page('account','账号与存档','正在检查登录状态…','<p>正在检查登录状态…</p>')
+  initAuth().then(()=>{if(mode==='account')accountPage()})
+  return
+ }
+ if(!authAvailable&&!user)return authUnavailable()
+ if(!user)return loginPage()
+ page('account','账号与存档','已登录，进度会自动保存到账号里。',`
+ <p>☁️ <strong>${esc(user.phone||'已登录')}</strong></p>
+ <p class="auth-status" id="auth-status"></p>
+ <p>换一台设备时，用同一个手机号登录就能继续。</p>
+ <p>${btn('logout','退出登录')}</p>
+ <p>${btn('manage','返回家长设置')}</p>`)
+ showSyncStatus()
 }
 function profileForm(egg=null){
  const profile=s.profile
@@ -222,7 +466,7 @@ function profileForm(egg=null){
    <label>小猫的名字<input name="petName" maxlength="12" required autocomplete="off"></label>
    <label>小朋友的名字<input name="childName" maxlength="24" required autocomplete="off"></label>
    <label>小朋友的年龄<input name="age" type="number" min="1" max="17" step="1" required></label>
-   <small>名字可以填昵称。资料仅保存在这台设备的浏览器里。</small>
+   <small>名字可以填昵称。登录后资料会保存到账号里；未登录时只保存在这台设备。</small>
    <div class="row"><button type="submit" class="primary">${egg?'见见我的小猫':'保存'}</button></div>
   </form>`)
  const form=dlg.querySelector('.profile-form')
@@ -251,34 +495,3 @@ function profileForm(egg=null){
   toast('你好呀，我是'+s.profile.petName+'！','你好呀！以后我们就是好朋友啦。')
  }
 }
-
-async function showWechat(){
- page('wechat','微信账号','', '<p id="wechat-status" role="status">正在检查登录状态…</p>')
- const status=$('#wechat-status')
- if(!wechatConfigured){
-  status.textContent='微信扫码暂未开通。'
-  return
- }
- try{
-  const signedIn=await wechatStatus()
-  if(!status.isConnected)return
-  status.textContent=signedIn?'已登录微信账号':'用微信扫描授权页的二维码。'
-  const button=document.createElement('button')
-  button.className='primary'
-  button.textContent=signedIn?'退出登录':'微信扫码登录'
-  status.after(button)
-  button.onclick=async()=>{
-   button.disabled=true
-   try{
-    if(signedIn){await logoutWechat();if(status.isConnected)showWechat()}
-    else await openWechatQr()
-   }catch(error){
-    status.textContent=error.message
-    button.disabled=false
-   }
-  }
- }catch(error){status.textContent=error.message}
-}
-finishWechatQr().then(signedIn=>{
- if(signedIn)toast('微信登录成功。')
-}).catch(error=>toast(error.message))

@@ -22,10 +22,12 @@
 !/THREE-LICENSE.txt
 !/THIRD-PARTY.txt
 !/OFL.txt
-!/wechat.js
+!/new-file.md
+!/server.mjs
+!/.env.example
 !/supabase/
-!/supabase/functions/
-!/supabase/functions/wechat-login/
-!/supabase/functions/wechat-login/index.ts
+!/supabase/.gitignore
+!/supabase/README.md
+!/supabase/config.jsonc
 !/supabase/migrations/
-!/supabase/migrations/20261221000000_wechat_login.sql
+!/supabase/migrations/*.sql

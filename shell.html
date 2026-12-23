@@ -55,9 +55,19 @@ label{font-size:14px;display:block;text-align:left;flex:1}
 <dialog></dialog>
 <style>
 #egg{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#fff5dc88;backdrop-filter:blur(21px);z-index:11}
-#egg button{background:radial-gradient(circle at 30% 40%,#fff8df 0 8%,transparent 9%),radial-gradient(circle at 70% 65%,#fff8df 0 13%,transparent 14%),linear-gradient(135deg,#ffe99b,#ffa468);font-size:76px;width:195px;height:236px;border-radius:50% 50% 49% 49% / 64% 64% 36% 36%;box-shadow:inset 9px 8px 10px #fff9,inset -12px -14px 20px #eb784d88,0 22px 20px #84380030;animation:rock 1.5s infinite}
+#egg .egg-pet{background:radial-gradient(circle at 30% 40%,#fff8df 0 8%,transparent 9%),radial-gradient(circle at 70% 65%,#fff8df 0 13%,transparent 14%),linear-gradient(135deg,#ffe99b,#ffa468);font-size:76px;width:195px;height:236px;border-radius:50% 50% 49% 49% / 64% 64% 36% 36%;box-shadow:inset 9px 8px 10px #fff9,inset -12px -14px 20px #eb784d88,0 22px 20px #84380030;animation:rock 1.5s infinite}
+#egg .egg-login{display:inline-block;margin-top:18px;padding:12px 20px;border-radius:22px;background:var(--paper);color:inherit;font-weight:800;text-decoration:none;box-shadow:0 4px #ebc9a1,0 7px 13px #733a1824;font-size:15px}
 @keyframes rock{20%{rotate:-7deg}35%{rotate:8deg}55%{rotate:0deg}}
 #egg h2{margin:32px auto 0}
 #money i{font-size:20px;border:3px solid #ffa628;color:#f5990c;background:#ffde57;border-radius:50%;width:30px;line-height:24px;text-align:center}
+.auth-form{display:grid;gap:12px;text-align:left}
+.auth-form p{margin:0}
+.auth-error{color:#b23a2a;font-size:14px;min-height:1.2em;text-align:center}
+.auth-error:empty,.auth-status:empty{display:none}
+.auth-status{font-size:15px;color:#159f90;min-height:1.2em}
+.auth-hint{font-size:14px;color:#159f90;text-align:center}
+.auth-hint:empty{display:none}
+button[disabled]{opacity:.55;cursor:wait}
+code{background:#fff;border-radius:8px;padding:2px 6px;font-size:.9em}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
