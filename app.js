@@ -387,7 +387,7 @@ function toast(msg,line=msg){clearTimeout(timeout);$('#toast').textContent=msg;d
 function btn(a,label,c=''){return '<button type="button" class="'+c+'" data-a="'+a+'">'+label+'</button>'}
 function card(a,icon,label,sub='',c=''){return btn(a,'<i>'+icon+'</i>'+label+'<small>'+sub+'</small>',c)}
 function page(m,title,msg,body){
-dlg.setAttribute('aria-label',title);mode=m;dlg.innerHTML='<div class=line>'+btn('repeat',art('sound'))+'<h2>'+title+'</h2>'+btn('close','✕')+'</div>'+body
+dlg.classList.toggle('login-dialog',m==='login');dlg.setAttribute('aria-label',title);mode=m;dlg.innerHTML='<div class=line>'+btn('repeat',art('sound'))+'<h2>'+title+'</h2>'+btn('close','✕')+'</div>'+body
 decorate(dlg);dlg.querySelector('[data-a=repeat]').setAttribute('aria-label','再听一遍');if(!dlg.open)dlg.showModal();dlg.scrollTop=0;speak(msg)}
 function close(){stopVoice();mode='';dlg.close();render()}
 dlg.oncancel=e=>{e.preventDefault();if(!spin)close()}
@@ -508,9 +508,22 @@ async function boot(){
 boot()
 function showAdoptionEgg(){
  if(s.adopted||s.timer||$('#egg'))return
- let egg=document.createElement('div');egg.id='egg';egg.innerHTML='<button class="egg-pet" aria-label="打开宠物盲盒">'+art('paw')+'</button><h2>点一点，猜猜我是谁？</h2><a class="egg-login" href="#" role="button" data-a="account">已有账号？登录读取存档</a>';sparks(egg);document.body.append(egg)
- egg.querySelector('.egg-pet').onclick=()=>profileForm(egg)
- egg.querySelector('.egg-login').onclick=event=>event.preventDefault()
+ const egg=document.createElement('div')
+ egg.id='egg'
+ egg.innerHTML=`<main class="welcome-panel" aria-labelledby="welcome-title">
+  <div class="welcome-copy">
+   <h1 id="welcome-title">小可打卡</h1>
+   <p>你的小猫，在蛋里等你。</p>
+  </div>
+  <button class="egg-pet" aria-label="打开宠物盲盒">${art('paw')}</button>
+  <div class="welcome-actions">
+   <button type="button" class="primary welcome-adopt">打开宠物盲盒</button>
+   <button type="button" class="egg-login" data-a="account">邮箱登录 · 读取存档</button>
+  </div>
+ </main>`
+ sparks(egg.querySelector('.welcome-panel'))
+ document.body.append(egg)
+ for(const button of egg.querySelectorAll('.egg-pet,.welcome-adopt'))button.onclick=()=>profileForm(egg)
 }
 function authUnavailable(){
  page('login','账号与存档','云端登录还没有配置','<p>当前构建没有配置 CloudBase 登录信息，资料仍只保存在这台设备。</p><p>请检查 <code>.env.local</code> 中的 <code>CLOUDBASE_ENV_ID</code>、<code>CLOUDBASE_REGION</code> 和 <code>CLOUDBASE_PUBLISHABLE_KEY</code>，然后重新构建。</p><p>'+btn('manage','返回')+'</p>')
@@ -518,11 +531,12 @@ function authUnavailable(){
 function loginPage(notice=''){
  if(!authAvailable)return authUnavailable()
  const sent=Boolean(pendingVerifyOtp&&pendingEmail),email=pendingEmail
- page('login','登录 / 注册','用邮箱验证码登录，每个账号的小屋进度都会保存在自己的云端存档里。',`
+ page('login',sent?'输入邮箱验证码':'欢迎回到小屋','用邮箱验证码登录，每个账号的小屋进度都会保存在自己的云端存档里。',`
  ${notice?'<p class=auth-error role=alert>'+esc(notice)+'</p>':''}
+ <div class="login-identity">${iconHTML('cat')}<p>${sent?'去邮箱查收 6 位验证码':'用邮箱验证码登录，接着照顾你的小猫。'}</p></div>
  <form id="login-form" class="auth-form">
   <label>邮箱<input name="email" type="email" autocomplete="username" inputmode="email" required placeholder="name@example.com" value="${sent?esc(email):''}" ${sent?'readonly':''}></label>
-  ${sent?`<label>邮箱验证码<input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6 位验证码" required></label>
+  ${sent?`<label>邮箱验证码<input name="code" class="login-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required autofocus></label>
   <p class="auth-hint" id="auth-hint" role="status">验证码已发送到 ${esc(email)}，请查收邮箱。</p>
   <p class="auth-error" id="auth-error" role="alert"></p>
   <p><button type="submit" class="primary">登录 / 注册</button></p>
@@ -530,7 +544,7 @@ function loginPage(notice=''){
   <p class="auth-error" id="auth-error" role="alert"></p>
   <p><button type="submit" class="primary">获取验证码</button></p>`}
  </form>
- <small>首次用邮箱登录会自动创建账号；换设备时用同一个邮箱登录即可继续。登录后本机进度会主动合并到账号里。</small>
+ <small>首次登录会自动创建账号，当前设备的进度会合并到该账号。</small>
  ${sent?'<p>'+btn('login','换个邮箱')+'</p>':''}
  <p>${btn('manage','返回家长设置')}</p>`)
  const form=$('#login-form'),errorEl=$('#auth-error'),button=form.querySelector('button[type=submit]')
@@ -570,7 +584,7 @@ function loginPage(notice=''){
    try{
     pendingVerifyOtp=await requestEmailCode(address)
     pendingEmail=address
-    loginPage()
+    if(form.isConnected&&dlg.open)loginPage()
    }catch(error){errorEl.textContent=error.message;speak(error.message)}
    finally{button.disabled=false}
   }
