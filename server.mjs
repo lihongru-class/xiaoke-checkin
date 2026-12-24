@@ -8,6 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PORT = Number(process.env.PORT || 8787)
 const HOST = process.env.HOST || '127.0.0.1'
 const assetTypes = new Map([
+  ['/story-art/01-empty.png', 'image/png'],
   ['/story-art/first-line.mp3', 'audio/mpeg'],
   ['/story-art/page-turn.wav', 'audio/wav'],
   ['/story-art/01-hidden.png', 'image/png'],

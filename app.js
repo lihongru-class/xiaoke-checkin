@@ -509,18 +509,10 @@ function firstStoryPicture(){
  return `<svg class="story-picture story-paper" viewBox="0 0 1024 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs>
    <image id="first-story-art" href="./story-art/01-hidden.png" width="1024" height="1536"/>
-   <pattern id="story-cushion" patternUnits="userSpaceOnUse" width="108" height="36"><use href="#first-story-art" transform="translate(-447 -864)"/></pattern>
    <clipPath id="story-head"><path d="M322 840 Q327 780 350 778 Q375 778 411 826 Q465 802 513 821 Q556 766 578 777 Q593 788 600 842 Q518 825 420 848 Q368 856 322 840Z"/></clipPath>
    <clipPath id="story-tail"><path d="M624 851 Q607 790 646 740 Q679 702 726 721 Q763 731 766 760 Q767 780 747 788 Q732 794 715 783 Q677 773 684 857 L660 878Z"/></clipPath>
-   <clipPath id="story-tail-wall"><path d="M610 704 H774 V824 Q718 801 610 778Z"/></clipPath>
-   <clipPath id="story-tail-cushion"><path d="M610 778 Q718 801 774 824 L774 878 H610Z"/></clipPath>
   </defs>
-  <use href="#first-story-art"/>
-  <rect x="315" y="770" width="300" height="90" fill="url(#story-cushion)" clip-path="url(#story-head)"/>
-  <g clip-path="url(#story-tail)">
-   <g clip-path="url(#story-tail-wall)"><use href="#first-story-art" transform="translate(0 90)"/></g>
-   <rect x="610" y="774" width="166" height="104" fill="url(#story-cushion)" clip-path="url(#story-tail-cushion)"/>
-  </g>
+  <image href="./story-art/01-empty.png" width="1024" height="1536"/>
   <g class="story-cat-head" clip-path="url(#story-head)"><use href="#first-story-art"/></g>
   <g class="story-cat-tail" clip-path="url(#story-tail)"><use href="#first-story-art"/></g>
  </svg>`
