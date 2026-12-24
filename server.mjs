@@ -7,7 +7,20 @@ import {fileURLToPath} from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PORT = Number(process.env.PORT || 8787)
 const HOST = process.env.HOST || '127.0.0.1'
-const file = path.join(__dirname, 'index.html')
+const assetTypes = new Map([
+  ['/story-art/first-line.mp3', 'audio/mpeg'],
+  ['/story-art/page-turn.wav', 'audio/wav'],
+  ['/story-art/01-hidden.png', 'image/png'],
+  ['/story-art/02-kitten.png', 'image/png'],
+  ['/story-art/03-friends.png', 'image/png'],
+  ['/story-art/04-invitation.png', 'image/png'],
+  ['/brand/cat.svg', 'image/svg+xml'],
+  ['/brand/cat-loading.gif', 'image/gif'],
+  ['/brand/home-cat-180.png', 'image/png'],
+  ['/brand/home-cat-192.png', 'image/png'],
+  ['/brand/home-cat-512.png', 'image/png'],
+  ['/brand/site.webmanifest', 'application/manifest+json'],
+])
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost')
@@ -16,11 +29,14 @@ const server = http.createServer((req, res) => {
     res.end('Method not allowed')
     return
   }
-  if (url.pathname !== '/' && url.pathname !== '/index.html') {
+  const isPage = url.pathname === '/' || url.pathname === '/index.html'
+  const contentType = isPage ? 'text/html; charset=utf-8' : assetTypes.get(url.pathname)
+  if (!contentType) {
     res.writeHead(404, {'Content-Type': 'text/plain; charset=utf-8'})
     res.end('Not found')
     return
   }
+  const file = path.join(__dirname, isPage ? 'index.html' : url.pathname.slice(1))
   if (!fs.existsSync(file)) {
     res.writeHead(404, {'Content-Type': 'text/plain; charset=utf-8'})
     res.end('index.html 还没有构建，请先运行 sh build.sh')
@@ -28,7 +44,7 @@ const server = http.createServer((req, res) => {
   }
   const body = fs.readFileSync(file)
   res.writeHead(200, {
-    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Type': contentType,
     'Content-Length': body.length,
     'Cache-Control': 'no-cache',
     'X-Content-Type-Options': 'nosniff',

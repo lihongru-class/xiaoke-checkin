@@ -32,7 +32,7 @@ if(!localStorage.getItem(GUEST_KEY)&&localStorage.getItem(LEGACY_KEY)){
 }
 let storageKey=GUEST_KEY
 let s=loadStored(GUEST_KEY)
-let today,mode='',voice='',timeout,spin=false,ac
+let today,mode='',voice='',timeout,spin=false
 let user=null,authAvailable=Boolean(cloud&&auth),authChecked=false,authReady=false
 let syncTimer=0,syncPending=false,syncing=false,lastSyncAt=0,lastSyncError='',lastCloud=null
 let authInFlight=null,pendingVerifyOtp=null,pendingEmail=''
@@ -291,7 +291,7 @@ async function requestEmailCode(email){
  if(!data?.verifyOtp)throw new Error('验证码发送没有完成，请稍后再试')
  return data.verifyOtp
 }
-async function verifyEmailCode(code){
+async function verifyEmailCode(code,onStoryLogin){
  if(!auth||!pendingVerifyOtp||!pendingEmail)throw new Error('请先获取邮箱验证码')
  const {data,error}=await pendingVerifyOtp({token:code})
  if(error)throw new Error(authErrorMessage(error))
@@ -299,9 +299,10 @@ async function verifyEmailCode(code){
  const nextUser=data.user
  pendingVerifyOtp=null;pendingEmail=''
  const info=await enterAccount(nextUser)
- if(s.adopted||s.timer)document.getElementById('egg')?.remove()
+ if(s.adopted||s.timer)document.getElementById('story-intro')?.remove()
  mode='';if(dlg.open)dlg.close()
  render()
+ if(onStoryLogin){onStoryLogin();return}
  run('manage')
  if(!info.ok)toast('已登录，但云端同步失败：'+lastSyncError)
  else if(info.hadCloud&&info.hadLocal)toast('登录成功，已合并本机进度到账号')
@@ -320,7 +321,7 @@ async function logoutAccount(){
  s=loadStored(GUEST_KEY)
  bedtime=s.bedtime??={enabled:false,off:'20:30',on:'07:00'}
  mode='';if(dlg.open)dlg.close()
- render();run('manage');showAdoptionEgg();toast('已退出登录')
+ render();close();showStory();toast('已退出登录')
 }
 function initAuth(){
  if(authInFlight)return authInFlight
@@ -354,35 +355,25 @@ $('#hint').textContent=s.timer?(ready()?'点星星，领金币！':'我陪你一
 save()}
 import recordings from './voices.json'
 const player=new Audio()
-let playId=0
-function stopVoice(){
-  playId++
-  player.pause()
-  window.speechSynthesis?.cancel()
-}
+function stopVoice(){player.pause()}
+const voiceAlternatives=[
+  [/^到.+的时间啦！$/, '今天想先做什么呀？点一下图片吧。'],
+  [/^一起.+吧，等小树长出苹果，就完成啦$/, '今天想先做什么呀？点一下图片吧。'],
+  [/^你做到了！送你/, '打卡成功！'],
+  [/^用\d+个金币换/, '选一个喜欢的东西吧'],
+  [/^你好呀！以后我们就是好朋友啦。$/, '嗨，你来啦！'],
+  [/^请输入|^用邮箱验证码登录|^当前构建没有配置/, '请家长帮忙'],
+]
 function speak(msg){
   voice=msg
   stopVoice()
   if(!s.sound)return
-  if(recordings[msg]){
-    const id=playId
-    player.src=recordings[msg]
-    player.play().catch(()=>{if(id===playId)systemVoice(msg)})
-  }else systemVoice(msg)
+  const alternate=voiceAlternatives.find(([pattern])=>pattern.test(msg))?.[1]
+  const recording=Object.hasOwn(recordings,msg)?recordings[msg]:recordings[alternate]
+  if(!recording)return
+  player.src=recording
+  player.play().catch(()=>{})
 }
-function systemVoice(msg){
-  if(!window.speechSynthesis)return
-  const v=new SpeechSynthesisUtterance(msg)
-  const voices=speechSynthesis.getVoices().filter(x=>/^zh[-_]CN/i.test(x.lang))
-  const choice=[/Xiaoyi|晓伊/i,/Xiaoxiao|晓晓/i,/Google.*(普通话|Mandarin|中国大陆)/i,/婷婷|Tingting/i,/Flo/i].map(re=>voices.find(x=>re.test(x.name))).find(Boolean)
-  if(choice)v.voice=choice
-  v.lang='zh-CN'
-  v.rate=.96
-  v.pitch=1.03
-  speechSynthesis.speak(v)
-}
-window.speechSynthesis?.getVoices()
-function beep(freq=630){if(!s.sound||!window.AudioContext)return;ac??=new AudioContext();ac.resume();let o=ac.createOscillator(),g=ac.createGain();o.frequency.value=freq;o.type="sine";g.gain.value=.018;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.19);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.2)}
 function toast(msg,line=msg){clearTimeout(timeout);$('#toast').textContent=msg;decorate($('#toast'));timeout=setTimeout(()=>$('#toast').textContent='',2200);speak(line)}
 function btn(a,label,c=''){return '<button type="button" class="'+c+'" data-a="'+a+'">'+label+'</button>'}
 function card(a,icon,label,sub='',c=''){return btn(a,'<i>'+icon+'</i>'+label+'<small>'+sub+'</small>',c)}
@@ -391,7 +382,7 @@ dlg.classList.toggle('login-dialog',m==='login');dlg.setAttribute('aria-label',t
 decorate(dlg);dlg.querySelector('[data-a=repeat]').setAttribute('aria-label','再听一遍');if(!dlg.open)dlg.showModal();dlg.scrollTop=0;speak(msg)}
 function close(){stopVoice();mode='';dlg.close();render()}
 dlg.oncancel=e=>{e.preventDefault();if(!spin)close()}
-window.pat=()=>{beep();let a=['hi','wiggle','joy'][Math.floor(Math.random()*3)];action(a);const lines={hi:['嗨，你来啦！','我在这儿呢！'],wiggle:['跟我一起，扭一扭！','猜猜我的尾巴在哪儿？'],joy:['再摸摸我的小脑袋吧！','嘻嘻，好痒呀！']}[a];toast(lines[Math.floor(Math.random()*lines.length)])}
+window.pat=()=>{let a=['hi','wiggle','joy'][Math.floor(Math.random()*3)];action(a);const lines={hi:['嗨，你来啦！','我在这儿呢！'],wiggle:['跟我一起，扭一扭！','猜猜我的尾巴在哪儿？'],joy:['再摸摸我的小脑袋吧！','嘻嘻，好痒呀！']}[a];toast(lines[Math.floor(Math.random()*lines.length)])}
 function tasks(){
 if(s.timer&&!ready())return timer()
 page('tasks','今日任务',s.timer?'时间到啦！点一下金色的小星星吧。':'今天想先做什么呀？点一下图片吧。','<div class=grid>'+s.tasks.map((t,i)=>{let ok=today.done.includes(t.id),r=s.timer?.id===t.id;return card('task:'+i,r?'⭐':t.icon,t.name,ok?'✅ 已完成':r?'点我打卡':(t.min?t.min+' 分钟':'直接打卡')+' · 🪙 '+t.pay,ok?'done':r?'ready':'')}).join('')+'</div>')}
@@ -399,13 +390,13 @@ function ready(){return s.timer&&!s.timer.pause&&s.timer.end<=Date.now()}
 function timer(){let t=s.timer;page('timer',t.icon+t.name,t.pause?'歇一会儿吧。想继续，就点小三角。':'一起'+t.name+'吧，等小树长出苹果，就完成啦','<div class=clock><div><i></i><span></span></div></div>'+btn('pause',t.pause?'▶️ 继续':'⏸ 暂停','primary')+' '+btn('cancel','结束'));tick()}
 function tick(){
 if(!s.timer)return
-if(ready()){if(!s.timer.rang){s.timer.rang=true;render();beep(980);if(mode==='timer'||!dlg.open)tasks();else speak('时间到啦，点星星打卡吧')}return}
+if(ready()){if(!s.timer.rang){s.timer.rang=true;render();if(mode==='timer'||!dlg.open)tasks();else speak('时间到啦，点星星打卡吧')}return}
 if(mode!=='timer')return
 let n=Math.ceil((s.timer.pause||s.timer.end-Date.now())/1000),f=1-n/(s.timer.min*60)
 $('.clock').style.setProperty('--p',f*100+'%');$('.clock i').innerHTML=iconHTML(['🌰','🌱','🌿','🌳'][Math.floor(f*4)]);$('.clock span').textContent=[Math.floor(n/60),n%60].map(v=>String(v).padStart(2,'0')).join(':')}
 function reward(t){
 if(today.done.includes(t.id))return
-today.done.push(t.id);s.coins+=t.pay;s.tickets++;s.timer=null;goRoom(0);close();action('joy');beep(1020)
+today.done.push(t.id);s.coins+=t.pay;s.tickets++;s.timer=null;goRoom(0);close();action('joy');
 page('reward','打卡成功！','你做到了！送你'+t.pay+'枚金币，还能扭一次蛋哦！','<div style="font-size:80px">🌳🍎</div><h2>🪙 +'+t.pay+'　🎟️ +1</h2><div class=row>'+btn('close','🏠 回家')+btn('draw','🎁 去扭蛋','primary')+'</div>')}
 function shop(m){
 let store=m==='store',feed=m==='feed'
@@ -421,7 +412,7 @@ $('form').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),name=f.ge
 function run(code){
 let [a,num]=code.split(':'),i=+num,t=s.tasks[i],item=goods[i]
 if(spin)return
-beep()
+
 switch(a){
 case 'close':return close()
 case 'repeat':return speak(voice)
@@ -434,7 +425,7 @@ case 'night':{
  break}
 case 'bedtime':bedtimeForm();break
 case 'profile':profileForm();break
-case 'sound':s.sound=!s.sound;window.speechSynthesis?.cancel();toast(s.sound?'点星星做任务，点小猫一起玩！':'已静音');break
+case 'sound':s.sound=!s.sound;toast(s.sound?'点星星做任务，点小猫一起玩！':'已静音');break
 case 'history':page(a,'成长记录','看看我们一起完成了多少任务','<p>🌱 成长值 '+s.xp+'</p>'+Object.entries(s.days).reverse().map(([date,d])=>'<p>'+date+'　⭐ × '+d.done.length+'</p>').join(''));break
 case 'tasks':tasks();break
 case 'task':
@@ -456,7 +447,7 @@ case 'spin':{
 if(!s.tickets)return;s.tickets--;spin=true;$('.glass').classList.add('spin')
 let n=2+Math.floor(Math.random()*7),food=Math.random()<.35
 if(food)s.items[0]++;else s.coins+=n
-setTimeout(()=>{spin=false;beep(1100);page('prize','恭喜你！',food?'哇，是一颗苹果！':'哇，掉出来'+n+'枚金币！','<p style="font-size:56px">'+(food?'🍎 ×1':'🪙 +'+n)+'</p>'+btn(food?'feed':'close',food?'喂小橘':'🏠 回家','primary'))},950);break}
+setTimeout(()=>{spin=false;page('prize','恭喜你！',food?'哇，是一颗苹果！':'哇，掉出来'+n+'枚金币！','<p style="font-size:56px">'+(food?'🍎 ×1':'🪙 +'+n)+'</p>'+btn(food?'feed':'close',food?'喂小橘':'🏠 回家','primary'))},950);break}
 case 'parent':page(a,'家长入口','请家长帮忙','<p>请选择 7 × 8 的答案</p><div class=row>'+[49,56,63].map(x=>btn(x===56?'manage':'close',x)).join('')+'</div>');break
 case 'account':accountPage();break
 case 'login':pendingVerifyOtp=null;pendingEmail='';loginPage();break
@@ -495,35 +486,184 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flushOnHide
 window.addEventListener('pagehide',flushOnHide)
 function heartbeat(){syncNight();if(today&&s.days[day()]!==today)render();tick()
 let now=new Date().toTimeString().slice(0,5)
-for(let t of s.tasks)if(t.time===now&&!today.alerts.includes(t.id)&&!today.done.includes(t.id)&&!s.timer){today.alerts.push(t.id);save();beep();toast('到'+t.name+'的时间啦！')}}
+for(let t of s.tasks)if(t.time===now&&!today.alerts.includes(t.id)&&!today.done.includes(t.id)&&!s.timer){today.alerts.push(t.id);save();toast('到'+t.name+'的时间啦！')}}
 async function boot(){
  await initAuth()
- if((s.adopted||s.timer)&&$('#egg'))$('#egg').remove()
- else if(!s.adopted&&!s.timer)showAdoptionEgg()
+ if((s.adopted||s.timer)&&$('#story-intro'))$('#story-intro').remove()
+ else if(!s.adopted&&!s.timer)showStory()
  render()
  if(s.timer)tasks()
  setInterval(heartbeat,400)
  if(lastSyncError)toast('云端同步失败：'+lastSyncError)
 }
-boot()
-function showAdoptionEgg(){
- if(s.adopted||s.timer||$('#egg'))return
- const egg=document.createElement('div')
- egg.id='egg'
- egg.innerHTML=`<main class="welcome-panel" aria-labelledby="welcome-title">
-  <div class="welcome-copy">
-   <h1 id="welcome-title">小可打卡</h1>
-   <p>你的小猫，在蛋里等你。</p>
-  </div>
-  <button class="egg-pet" aria-label="打开宠物盲盒">${art('paw')}</button>
-  <div class="welcome-actions">
-   <button type="button" class="primary welcome-adopt">打开宠物盲盒</button>
-   <button type="button" class="egg-login" data-a="account">邮箱登录 · 读取存档</button>
-  </div>
- </main>`
- sparks(egg.querySelector('.welcome-panel'))
- document.body.append(egg)
- for(const button of egg.querySelectorAll('.egg-pet,.welcome-adopt'))button.onclick=()=>profileForm(egg)
+boot().catch(error=>console.error('小屋启动失败',error)).finally(()=>$('#app-loading')?.remove())
+const storyPages=[
+ ['01-hidden.png','我在这儿呢！'],
+ ['02-kitten.png','嗨，你来啦！'],
+ ['03-friends.png','来接球吧！'],
+ ['04-invitation.png','请家长帮忙'],
+]
+const pageTurnSound=new Audio('./story-art/page-turn.wav')
+pageTurnSound.preload='auto'
+function firstStoryPicture(){
+ return `<svg class="story-picture story-paper" viewBox="0 0 1024 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+   <image id="first-story-art" href="./story-art/01-hidden.png" width="1024" height="1536"/>
+   <pattern id="story-cushion" patternUnits="userSpaceOnUse" width="108" height="36"><use href="#first-story-art" transform="translate(-447 -864)"/></pattern>
+   <clipPath id="story-head"><path d="M322 840 Q327 780 350 778 Q375 778 411 826 Q465 802 513 821 Q556 766 578 777 Q593 788 600 842 Q518 825 420 848 Q368 856 322 840Z"/></clipPath>
+   <clipPath id="story-tail"><path d="M624 851 Q607 790 646 740 Q679 702 726 721 Q763 731 766 760 Q767 780 747 788 Q732 794 715 783 Q677 773 684 857 L660 878Z"/></clipPath>
+   <clipPath id="story-tail-wall"><path d="M610 704 H774 V824 Q718 801 610 778Z"/></clipPath>
+   <clipPath id="story-tail-cushion"><path d="M610 778 Q718 801 774 824 L774 878 H610Z"/></clipPath>
+  </defs>
+  <use href="#first-story-art"/>
+  <rect x="315" y="770" width="300" height="90" fill="url(#story-cushion)" clip-path="url(#story-head)"/>
+  <g clip-path="url(#story-tail)">
+   <g clip-path="url(#story-tail-wall)"><use href="#first-story-art" transform="translate(0 90)"/></g>
+   <rect x="610" y="774" width="166" height="104" fill="url(#story-cushion)" clip-path="url(#story-tail-cushion)"/>
+  </g>
+  <g class="story-cat-head" clip-path="url(#story-head)"><use href="#first-story-art"/></g>
+  <g class="story-cat-tail" clip-path="url(#story-tail)"><use href="#first-story-art"/></g>
+ </svg>`
+}
+const firstStoryVoice=new Audio('./story-art/first-line.mp3')
+firstStoryVoice.preload='auto'
+function showStory(){
+ if(s.adopted||s.timer||$('#story-intro'))return
+ const intro=document.createElement('main')
+ intro.id='story-intro'
+ intro.setAttribute('aria-labelledby','story-title')
+ document.body.append(intro)
+ let index=0
+ let turning=false
+ const draw=()=>{
+  const [image,line]=storyPages[index]
+  const first=index===0
+  const last=index===storyPages.length-1
+  intro.dataset.storyFinal=String(last)
+  intro.innerHTML=`<article class="story-page">
+   <div class="story-scene${first?' story-first':''}">
+   ${last?'':'<button type="button" class="story-turn" aria-label="点画面翻页"></button>'}
+   ${first?firstStoryPicture():`<img class="story-picture${last?' story-picture-final':''}" src="./story-art/${image}" width="1024" height="1536" alt="">`}
+   ${first?'<span class="story-start-hint">轻点画面</span>':''}
+   <div class="story-bubble">
+    <h1 id="story-title" tabindex="-1">${last?'给我取个名字吧':'“'+line+'”'}</h1>
+    ${last?'<p>请家长帮忙</p>':''}
+   </div>
+   </div>
+   <section class="story-copy" ${last?'':'hidden'}>
+    ${last?`<form class="story-form">
+     <label>小猫的名字<input name="petName" maxlength="12" required></label>
+     <label>小朋友的名字<input name="childName" maxlength="24" required></label>
+     <label>小愿望 <span>（选填，保存在这台设备）</span><input name="wish" maxlength="80"></label>
+     ${user?'':`<label>家长邮箱<input type="email" name="email" autocomplete="email"></label>
+     <button type="button" class="story-send">获取验证码</button>
+     <label>验证码<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>`}
+     <p class="story-status" role="status"></p>
+     <button type="submit" class="primary">${user?'走进小屋':'登录并走进小屋'}</button>
+     ${user?'':'<button type="button" class="story-guest">先在这台设备玩</button>'}
+    </form>`:''}
+   </section>
+  </article>`
+  intro.scrollTop=0
+  intro.onclick=async ()=>{
+   if(last||turning)return
+   if(first&&!intro.querySelector('.story-first').classList.contains('revealed')){
+    turning=true
+    intro.querySelector('.story-first').classList.add('revealed')
+    if(s.sound){
+     firstStoryVoice.currentTime=0
+     firstStoryVoice.play().catch(()=>{})
+    }
+    setTimeout(()=>{turning=false},880)
+    return
+   }
+   if(first)firstStoryVoice.pause()
+   turning=true
+   stopVoice()
+   if(s.sound){
+    pageTurnSound.currentTime=0
+    pageTurnSound.play().catch(()=>{})
+   }
+   const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches
+   if(animate){
+    await intro.querySelector('.story-scene').animate([
+     {transform:'perspective(1100px) rotateY(0deg)',opacity:1},
+     {transform:'perspective(1100px) rotateY(-68deg)',opacity:.2}
+    ],{duration:225,easing:'ease-in',fill:'forwards'}).finished
+   }
+   index++
+   draw()
+   const page=intro.querySelector('.story-scene')
+   if(animate){
+    await page.animate([
+     {transform:'perspective(1100px) rotateY(12deg)',opacity:.35},
+     {transform:'perspective(1100px) rotateY(0deg)',opacity:1}
+    ],{duration:180,easing:'ease-out'}).finished
+   }
+   turning=false
+   intro.querySelector('h1').focus({preventScroll:true})
+  }
+  if(!first)speak(line)
+  if(last)bindStoryForm(intro)
+ }
+ draw()
+}
+function bindStoryForm(intro){
+ const form=intro.querySelector('form')
+ const {petName,childName,wish,email,code}=form.elements
+ const status=form.querySelector('.story-status')
+ const buttons=[...form.querySelectorAll('button')]
+ const busy=value=>{
+  for(const button of buttons)button.disabled=value
+ }
+ const finish=()=>{
+  if(!s.adopted){
+   s.profile={...s.profile,petName:petName.value.trim(),childName:childName.value.trim()}
+   s.adopted=true
+  }
+  if(wish.value.trim())localStorage.setItem(storageKey+'.wish',wish.value.trim())
+  intro.remove()
+  render()
+  action('hi')
+  toast(`${s.profile?.childName||'小朋友'}，你好！我是你的${s.profile?.petName||'小橘'}小猫。`,'嗨，你来啦！')
+ }
+ for(const input of [petName,childName])input.oninput=()=>input.setCustomValidity('')
+ const validNames=()=>{
+  for(const input of [petName,childName])input.setCustomValidity(input.value.trim()?'':'请填一个名字。')
+  return petName.reportValidity()&&childName.reportValidity()
+ }
+ const send=form.querySelector('.story-send')
+ if(send)send.onclick=async()=>{
+  email.required=true
+  if(!email.reportValidity())return
+  const address=email.value.trim().toLowerCase()
+  busy(true)
+  try{
+   pendingVerifyOtp=await requestEmailCode(address)
+   pendingEmail=address
+   status.textContent='验证码已发出，请查看邮箱。'
+   code.focus()
+  }catch(error){status.textContent=error.message}
+  finally{busy(false)}
+ }
+ const guest=form.querySelector('.story-guest')
+ if(guest)guest.onclick=()=>{if(validNames())finish()}
+ form.noValidate=true
+ form.onsubmit=async event=>{
+  event.preventDefault()
+  if(!validNames())return
+  if(user){finish();return}
+  if(!pendingVerifyOtp||email.value.trim().toLowerCase()!==pendingEmail){
+   status.textContent='请先为这个邮箱获取验证码。';return
+  }
+  if(!/^\d{6}$/.test(code.value.trim())){
+   status.textContent='请输入六位验证码。';return
+  }
+  busy(true)
+  try{await verifyEmailCode(code.value.trim(),finish)}
+  catch(error){status.textContent=error.message}
+  finally{busy(false)}
+ }
 }
 function authUnavailable(){
  page('login','账号与存档','云端登录还没有配置','<p>当前构建没有配置 CloudBase 登录信息，资料仍只保存在这台设备。</p><p>请检查 <code>.env.local</code> 中的 <code>CLOUDBASE_ENV_ID</code>、<code>CLOUDBASE_REGION</code> 和 <code>CLOUDBASE_PUBLISHABLE_KEY</code>，然后重新构建。</p><p>'+btn('manage','返回')+'</p>')
@@ -607,16 +747,16 @@ function accountPage(){
  <p>${btn('manage','返回家长设置')}</p>`)
  showSyncStatus()
 }
-function profileForm(egg=null){
+function profileForm(){
  const profile=s.profile
- page('profile',egg?'给我取个名字吧':'小朋友和小猫的资料',
-  egg?'你好呀，给我取个名字吧！':'在这里可以修改你和小猫的名字。',
+ page('profile','小朋友和小猫的资料',
+  '在这里可以修改你和小猫的名字。',
   `<form class="profile-form">
    <label>小猫的名字<input name="petName" maxlength="12" required autocomplete="off"></label>
    <label>小朋友的名字<input name="childName" maxlength="24" required autocomplete="off"></label>
    <label>小朋友的年龄<input name="age" type="number" min="1" max="17" step="1" required></label>
    <small>名字可以填昵称。登录后资料会保存到账号里；未登录时只保存在这台设备。</small>
-   <div class="row"><button type="submit" class="primary">${egg?'见见我的小猫':'保存'}</button></div>
+   <div class="row"><button type="submit" class="primary">保存</button></div>
   </form>`)
  const form=dlg.querySelector('.profile-form')
  form.elements.petName.value=profile?.petName??'小橘'
@@ -636,11 +776,6 @@ function profileForm(egg=null){
    }
   }
   s.profile={petName:petName.value.trim(),childName:childName.value.trim(),age:age.valueAsNumber}
-  if(!egg){run('manage');return}
-  s.adopted=true
-  egg.remove()
-  close()
-  action('hi')
-  toast('你好呀，我是'+s.profile.petName+'！','你好呀！以后我们就是好朋友啦。')
+  run('manage')
  }
 }

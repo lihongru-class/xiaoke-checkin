@@ -1,4 +1,12 @@
-<meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>小可打卡 · 橘子的小屋</title><style>*{box-sizing:border-box}body{margin:0}canvas{width:100%;height:100%;height:100dvh;position:fixed;inset:0}</style><canvas></canvas>
+<meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>小可打卡 · 橘子的小屋</title>
+<link rel="icon" type="image/svg+xml" href="./brand/cat.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="./brand/home-cat-180.png">
+<link rel="manifest" href="./brand/site.webmanifest">
+<style>*{box-sizing:border-box}body{margin:0}canvas{width:100%;height:100%;height:100dvh;position:fixed;inset:0}
+#app-loading{position:fixed;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:12px;background:#fff8e8;color:#75482f;font:700 18px ui-rounded,"PingFang SC",sans-serif}
+#app-loading img{width:112px;height:112px;display:block}
+</style>
+<div id="app-loading" role="status"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./brand/cat.svg"><img src="./brand/cat-loading.gif" alt=""></picture><span>小屋准备中…</span></div><canvas></canvas>
 <style>
 :root{font: bold 17px ui-rounded,"PingFang SC",sans-serif;color:#633d30;--paper:#fff9ea;--sea:#159f90}
 body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
@@ -54,11 +62,6 @@ label{font-size:14px;display:block;text-align:left;flex:1}
 </nav>
 <dialog></dialog>
 <style>
-#egg{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#fff5dc88;backdrop-filter:blur(21px);z-index:11}
-#egg .egg-pet{background:radial-gradient(circle at 30% 40%,#fff8df 0 8%,transparent 9%),radial-gradient(circle at 70% 65%,#fff8df 0 13%,transparent 14%),linear-gradient(135deg,#ffe99b,#ffa468);font-size:76px;width:195px;height:236px;border-radius:50% 50% 49% 49% / 64% 64% 36% 36%;box-shadow:inset 9px 8px 10px #fff9,inset -12px -14px 20px #eb784d88,0 22px 20px #84380030;animation:rock 1.5s infinite}
-#egg .egg-login{display:inline-block;margin-top:18px;padding:12px 20px;border-radius:22px;background:var(--paper);color:inherit;font-weight:800;text-decoration:none;box-shadow:0 4px #ebc9a1,0 7px 13px #733a1824;font-size:15px}
-@keyframes rock{20%{rotate:-7deg}35%{rotate:8deg}55%{rotate:0deg}}
-#egg h2{margin:32px auto 0}
 #money i{font-size:20px;border:3px solid #ffa628;color:#f5990c;background:#ffde57;border-radius:50%;width:30px;line-height:24px;text-align:center}
 .auth-form{display:grid;gap:12px;text-align:left}
 .auth-form p{margin:0}

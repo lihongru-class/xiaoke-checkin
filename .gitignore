@@ -28,3 +28,15 @@
 !/cloudbase/
 !/cloudbase/migrations/
 !/cloudbase/migrations/*.sql
+!/brand/
+!/brand/cat.svg
+!/brand/cat-loading.gif
+!/generate-logo.cjs
+
+!/brand/home-cat-*.png
+!/brand/site.webmanifest
+
+!/story-art/
+!/story-art/*.png
+!/story-art/page-turn.wav
+!/story-art/first-line.mp3
