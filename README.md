@@ -1,10 +1,12 @@
 # 小可打卡
 
-[打开小橘的小屋](https://lihongru-class.github.io/xiaoke-checkin/)
+[打开小橘的小屋](https://xiaoke-auto-crowded-kiwi-d3gr8r4z5d3c3425e.webapps.tcloudbase.com/)
 
-在房间空处横向滑动切换视角。摸小猫的头、点冰箱喂食、点黑板选择任务、点扭蛋机领奖。点金币打开商城，点齿轮管理每日任务。
+第一次进入小屋会有五步互动引导。点右上角齿轮进入家长设置，可以重播引导、编辑任务、约定愿望和调整作息。点墙上的钟可查看本地时间。默认 07:00 起床、20:30 睡觉，房间只有白天和夜晚两种状态。
 
-未登录时数据使用浏览器 localStorage 保存在 `xiaoke.guest`。可以在「家长设置 → 登录 / 注册」用**邮箱验证码**登录；登录后进度保存在 CloudBase，换设备用同一个邮箱登录即可继续。支持 WebGL 2 的现代浏览器可用。定时提醒需要页面打开，语音引导优先播放内置音频，自定义内容使用设备语音合成。家长算术题用于减少误触。
+横向滑动房间切换视角。点星星去任务板，完成后确认打卡。点击逗猫桌拿玩具，拖到小猫附近或点它一下。摸猫、玩耍和护理每天分别奖励 1、2、2 颗星。所有任务完成后每天另得 5 颗星。购物不影响累计等级或愿望进度。点击左上角头像可查看荣誉墙、挂勋章、查看愿望和每日记录。
+
+未登录存档使用浏览器 localStorage 的 `xiaoke.guest`。登录入口在家长设置，支持邮箱验证码。使用支持 WebGL 2 的现代浏览器。提醒需要页面在前台，语音使用内置录音，自定义任务名只以文字显示。家长算术题用于减少误触。
 
 ## 构建与本地预览
 
@@ -12,7 +14,7 @@
 
 ```sh
 npm ci
-sh build.sh
+bash build.sh
 npm start
 # 打开 http://127.0.0.1:8787
 ```
@@ -25,7 +27,7 @@ CLOUDBASE_PUBLISHABLE_KEY=你的Publishable Key
 
 构建脚本只读取这三个公开值并注入前端；`.env.local` 已被 Git 忽略。缺少它们时页面仍能打开，但登录会提示未配置。`server.mjs` 只是本地静态预览服务器，不提供账号或数据库 API。Publishable Key 在前端可见，**不要**把 CloudBase 的 API Key / 服务端密钥放进仓库或 `.env.local`。
 
-修改 3D 模型后，在安装 Chrome 的电脑上运行 `node bake.cjs` 重新生成 icons.json，再构建 HTML。测试可运行 `node test.cjs flow` 和 `node orbit-test.cjs`。
+修改 3D 模型后，在安装 Chrome 的电脑上运行 `node bake.cjs` 重新生成 icons.json，再构建 HTML。运行 `node phase-one.cjs` 检查新手引导、打卡、商城和昼夜切换。腾讯云从 main 分支运行 `npm run hosting`，发布预先构建的 index.html 和静态资源到 dist。
 
 ## 邮箱验证码登录（CloudBase）
 
@@ -41,7 +43,7 @@ CloudBase 环境是 PostgreSQL 模式，`auth.uid()` 返回当前用户的 `sub`
 | 表 | 内容 | 主键 |
 | --- | --- | --- |
 | `player_profiles` | 小猫/小朋友资料、adopted、帽子/樱花装扮 | `user_id` |
-| `player_wallets` | 金币、扭蛋券、成长值、背包道具 | `user_id` |
+| `player_wallets` | 星星、旧券与成长值、背包道具。items 前六项保留旧存档，第七项是版本化的小屋进度 | `user_id` |
 | `player_tasks` | 自定义任务：名称、图标、时长、奖励、提醒时间、顺序 | `(user_id, task_id)` |
 | `player_days` | 每日打卡（done/alerts 任务 id 数组）、wash、brush | `(user_id, day)` |
 
@@ -59,7 +61,7 @@ CloudBase 环境是 PostgreSQL 模式，`auth.uid()` 返回当前用户的 `sub`
 - 普通刷新或已有会话重新进入时，以云端数据为准，不会拿旧账号缓存做 `max` 合并——这样另一台设备花掉金币后，旧设备刷新不会被缓存“还原”。
 - 已登录状态下的改动先写本地账号缓存，约 600ms 防抖后只上传发生变化的行（wallet/profile 整行 upsert，tasks 列表变更时整组替换，days 只 upsert 变更日期并删除已移除日期）。待上传状态用 `xiaoke.pending.<user_id>` 标记；如果还没上传成功就刷新，会用该标记把本地脏缓存合并后重传。
 - 退出当前账号会把内存状态切回 `xiaoke.guest`，不会加载上一个账号的数据；每个账号的缓存各自放在 `xiaoke.account.<user_id>`，所以同设备换账号时 B 只会读 B 的缓存或云端，不会带入 A 的打卡、任务和积分。
-- `sound`、`bedtime`、正在进行的专注计时属于本机设置，不参与云同步。
+- 声音开关、愿望、正在进行的计时保存在当前设备。作息随小屋进度同步。
 
 ## 维护命令
 

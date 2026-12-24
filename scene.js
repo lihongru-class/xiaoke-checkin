@@ -1,12 +1,13 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 const scene=new T.Scene,cam=new T.OrthographicCamera(-8,8,5,-5,.1,80),r=new T.WebGLRenderer({antialias:true,canvas:document.querySelector('canvas')})
+scene.background=new T.Color('#b6e4d6')
 cam.position.set(0,8,20);cam.lookAt(0,1,0)
 scene.add(new T.HemisphereLight(0xfff9ed,0xffd6c5,1.92))
 let sun=new T.DirectionalLight(0xfff2db,2.05);sun.position.set(-5,9,5);scene.add(sun)
 function put(p,o,x,y,z){p.add(o);o.position.set(x,y,z);return o}
 function group(p,x=0,y=0,z=0){return put(p,new T.Group,x,y,z)}
-const unit=new T.SphereGeometry(1,32,22), mats={}
+const unit=new T.SphereGeometry(1,24,16), mats={}
 function mesh(p,g,c,x,y,z){return put(p,new T.Mesh(g,typeof c=='string'?mats[c]??=new T.MeshStandardMaterial({color:c}):c),x,y,z)}
 function ball(p,c,x,y,z,a,b=a,d=a){let o=mesh(p,unit,c,x,y,z);o.scale.set(a,b,d);return o}
 function box(p,c,x,y,z,a,b,d,s=.08){return mesh(p,new RoundedBoxGeometry(a,b,d,3,s),c,x,y,z)}
@@ -22,9 +23,9 @@ function buildWall(parent,hasWindow=false){
  const {width,bottom,top}=windowOpening
  const edge=(wallWidth-width)/2
  const sections=hasWindow?[
-  [-(width+edge)/2,0,edge,11.5],[(width+edge)/2,0,edge,11.5],
-  [0,0,width,bottom],[0,top,width,11.5-top]
- ]:[[0,0,wallWidth,11.5]]
+  [-(width+edge)/2,0,edge,16.5],[(width+edge)/2,0,edge,16.5],
+  [0,0,width,bottom],[0,top,width,16.5-top]
+ ]:[[0,0,wallWidth,16.5]]
  wallSections.push({parent,sections})
  for(const [x,y,w,h] of sections){
   box(parent,'#a2ded6',x,y+h/2,-6.3,w,h,.5,.012)
@@ -36,7 +37,15 @@ function buildWall(parent,hasWindow=false){
  box(parent,ivory,0,.29,-5.95,wallWidth,.58,.21)
 }
 buildWall(panel,true)
-for(let i=-9;i<19;i++)for(let j=-3;j<=3;j++)box(scene,['#f4c38f','#f9cf9e','#f7c897'][(i+j+15)%3],j*6+i%2*3,-.14,i*1.45-5.4,6,.28,1.45,.026)
+const plank=new RoundedBoxGeometry(6,.28,1.45,1,.026)
+// One draw call for the whole wooden floor, including the edges on tall phones.
+const floorboards=new T.InstancedMesh(plank,new T.MeshStandardMaterial(),35*9)
+let plankIndex=0
+for(let i=-11;i<24;i++)for(let j=-4;j<=4;j++){
+ floorboards.setMatrixAt(plankIndex,new T.Matrix4().makeTranslation(j*6+i%2*3,-.14,i*1.45-5.4))
+ floorboards.setColorAt(plankIndex++,new T.Color(['#f4c38f','#f9cf9e','#f7c897'][(i+j+15)%3]))
+}
+scene.add(floorboards)
 let win=group(panel,0,3.42,-6.24)
 box(win,wood,0,0,0,4.94,4.42,.32,.3)
 box(win,ivory,0,0,.12,4.8,4.3,.34,.25)
@@ -59,45 +68,12 @@ for(let [w,h,c,y] of [[5,4.18,'#e48c75',.04],[4.94,4.13,'#ffb4a0',.085],[4.54,3.
 for(let i=0;i<62;i++){let a=i*Math.PI/31;ball(rug,ivory,4.73*Math.sin(a),.15,3.94*Math.cos(a),.072,.035,.072)}
 let left=group(room,-5,0,-3.7),right=group(room,5,0,-4.5)
 shadow(left,0,.02,0,5,4)
-for(let i=0;i<6;i++)ball(left,i%2?'#e7a568':'#d69054',0,.14+i*.145,0,1.85+i*.04,.34,1.38+i*.04)
-// Keep the original furniture footprint and turn it into an open care basket.
-ball(left,'#b87546',0,.89,0,1.74,.25,1.29)
-ball(left,'#e8ac71',0,.97,0,1.91,.17,1.44)
-ball(left,'#9d603e',0,1.04,0,1.62,.13,1.15)
-for(let i=0;i<34;i++){
- const a=i*Math.PI/17
- ball(left,i%2?'#f2c18c':'#dc9b61',1.79*Math.sin(a),.98,1.31*Math.cos(a),.149,.136,.135)
-}
-const towel=box(left,'#ffd0bd',-.72,1.28,-.26,1.23,.46,1.14,.19)
-towel.rotation.y=-.23
-box(left,'#fff2dc',-.72,1.51,-.26,1.13,.12,1.04,.054).rotation.y=-.23
-const sponge=box(left,'#ffb462',.69,1.36,.28,1.02,.4,.87,.17)
-sponge.rotation.y=.23
-for(let i=0;i<6;i++)ball(left,'#e88b46',.45+i%3*.23,1.563,.1+Math.floor(i/3)*.29,.05,.017,.048)
-ball(left,mint,.65,1.49,-.62,.478)
-ball(left,ivory,.53,1.7,-.216,.16,.112,.056)
-const comb=group(left,-.29,1.41,.72)
-comb.rotation.y=.47
-box(comb,'#a883ca',0,0,0,1.28,.16,.27,.076)
-for(let i=-4;i<=4;i++)box(comb,'#c3a2e3',i*.13,0,.187,.085,.127,.29,.037)
 function flower(p,x,y,z){for(let i=0;i<5;i++)ball(p,ivory,x+.24*Math.sin(i*1.257),y+.24*Math.cos(i*1.257),z,.19);ball(p,gold,x,y,z+.12,.19)}
 shadow(right,0,.02,0,5,3)
 box(right,wood,0,1.07,0,3.4,2.14,1.36,.16)
 box(right,'#ac6948',0,1.1,.65,3,.0+1.66,.1)
 box(right,'#ffcf93',0,2.16,0,3.65,.23,1.6)
-for(let i=0;i<4;i++)box(right,[pink,mint,gold,ivory][i],i*.32-.96,.92,.57,.31,1.24-i*.1,.7).rotation.z=.08
 box(right,mint,.84,.79,.61,1.21,.97,.86,.13);box(right,ivory,.84,.9,1.05,.56,.23,.04)
-box(right,pink,.79,2.65,0,1,.85,.91,.22)
-for(let i=-2;i<=2;i++)ball(right,i%2?'#479977':'#8ac575',.79+i*.28,3.39-Math.abs(i)*.1,0,.23,.65,.23).rotation.z=-i*.52
-ball(right,gold,-.64,2.73,0,.48);ball(right,gold,-.44,3.16,0,.34);ball(right,brown,-.38,3.22,.31,.047);ball(right,'#ef7944',-.18,3.1,.23,.23,.085,.15)
-// Hang the pictures on the wall so they follow its cutaway during rotation.
-for(const [x,y,color] of [[-4.48,3.62,'#ffc678'],[4.48,4.42,mint]]){
- const frame=group(panel,x,y,-5.98)
- box(frame,wood,0,0,0,2,1.88,.17)
- box(frame,ivory,0,0,.1,1.81,1.69,.08)
- box(frame,color,0,0,.18,1.53,1.41,.07)
- flower(frame,0,0,.28)
-}
 // Each side has its own furniture group and a cutaway wall facing the room.
 const sides=[room,group(scene),group(scene),group(scene)]
 for(let j=1;j<4;j++){
@@ -106,9 +82,7 @@ for(let j=1;j<4;j++){
  const sidePanel=group(side,0,0,j%2?-1.8:0)
  buildWall(sidePanel)
 }
-const stacks=group(sides[1],0,0,-6.9)
 const entry=group(sides[2],0,0,-5.7)
-const camp=group(sides[3],0,0,-6.6)
 function star(p,x,y,z,size){
  const shape=new T.Shape()
  for(let i=0;i<10;i++){
@@ -127,103 +101,12 @@ function plant(p,x,z){
   ball(p,i%2?'#439c81':'#82c76b',x+i*.33,1.83-Math.abs(i)*.18,z+i*.095,.355,h,.25).rotation.z=-i*.48
  }
 }
-const palette=[pink,gold,mint,ivory,'#88aadd','#f5ab6b']
-shadow(stacks,0,.02,0,10,3)
-box(stacks,wood,0,1.5,0,5.9,3,.94,.17)
-box(stacks,'#ad704c',0,1.54,.46,5.46,2.58,.1)
-for(let j=0;j<2;j++){
- box(stacks,'#ffcd92',0,.25+j*1.36,.31,5.74,.17,.89)
- for(let i=0;i<13;i++){
-  const h=.52+((i*7+3*j)%11)*.05
-  const x=(i-6)*.38, y=.34+j*1.36+h/2
-  box(stacks,palette[(i+j*3)%6],x,y,.58,.35,h,.6,.05)
-  box(stacks,ivory,x,y+h*.19,.889,.25,.063,.018)
- }
-}
-box(stacks,'#ffcf93',0,3,0,6.18,.23,1.36)
-for(let i=0;i<4;i++)mesh(stacks,new T.TorusGeometry(1.18-i*.223,.12,12,42,Math.PI),[pink,gold,'#8ed6ae','#82bdef'][i],0,3.19,.24)
-for(let s of [-1,1]){
- for(let i=-1;i<=1;i++)ball(stacks,ivory,1.21*s+i*.31,3.29,.4,.38,i?.23:.38,.23)
- star(stacks,s*2.15,4.47,-.37,.29)
-}
-
-let cushion=group(stacks,-4.1,0,.5)
-for(let i=0;i<2;i++)box(cushion,i?pink:mint,0,.34+i*.52,0,1.83,.58,1.83,.28).rotation.y=i*.5
-plant(entry,-4.63,1)
-for(let s of [-1,1]){
- star(entry,s*3.85,3.84,0,.41)
- flower(entry,s*4.3,3.29,0)
-}
-box(entry,mint,4.75,.72,.64,2.48,1.4,1.47,.19)
-box(entry,ivory,4.75,1.47,.64,2.57,.19,1.55)
-for(let i=0;i<3;i++)ball(entry,palette[i],4.2+i*.54,1.83,.72,.32)
-shadow(entry,0,.01,.62,13,2.4)
-function tentFace(color,w,h,z){
- const f=new T.Shape()
- f.moveTo(-w,0);f.lineTo(0,h);f.lineTo(w,0);f.closePath()
- mesh(camp,new T.ExtrudeGeometry(f,{depth:.14,bevelThickness:.08,bevelSize:.09,bevelSegments:5}),color,0,.12,z)
-}
-tentFace('#ffa4a3',2.74,4.12,0)
-tentFace('#965b63',1.79,3.18,.26)
-for(let s of [-1,1]){
- box(camp,wood,s*1.19,2.33,.37,.19,5.98,.19).rotation.z=s*.556
- for(let i=0;i<5;i++)ball(camp,ivory,s*(2.2-i*.405),.51+i*.636,.44,.119)
- for(let i=0;i<3;i++)star(camp,s*(2.64+i*1.21),4.19-.31*(i%2),-.4,.25+i*.041)
-}
-star(camp,0,3.94,.63,.44)
-ball(camp,'#fbca85',0,.36,.86,1.97,.36,1.01)
-box(camp,ivory,-.56,.89,.72,1.51,.93,.7,.25).rotation.z=.24
-flower(camp,.43,.87,1.04)
-shadow(camp,0,.03,.74,9,3.5)
-plant(camp,4.3,.35)
-
 const hits=[]
 function target(model,code){
  model.traverse(o=>{if(o.isMesh&&o.material!==sm){o.userData.click=code;hits.push(o)}})
 }
-target(left,'care');target(right,'store')
-stacks.position.x=-4.45
-stacks.scale.setScalar(.83)
-camp.position.x=4.42
-camp.scale.setScalar(.8)
-const fridge=group(sides[1],1.61,0,-6.54)
-const machine=group(sides[3],-1.61,0,-6.58)
-for(let p of [machine,fridge])shadow(p,0,.025,0,5,3)
-box(fridge,'#439d99',0,2.37,0,3.16,4.66,1.85,.34)
-for(let [y,h] of [[1.52,2.93],[3.84,1.61]]){
- box(fridge,'#94e3cf',0,y,.91,3.14,h,.56,.22)
- box(fridge,ivory,-1.07,y,1.26,.19,h*.49,.19,.09)
-}
-flower(fridge,.91,3.58,1.21)
-box(fridge,ivory,.21,1.78,1.22,1.46,1.4,.09,.12).rotation.z=-.13
-ball(fridge,'#f86f58',.2,1.72,1.3,.42,.39,.11)
-ball(fridge,'#65b56e',.36,2.17,1.33,.21,.106,.06).rotation.z=.53
-for(let x of [.08,.32])ball(fridge,brown,x,1.74,1.42,.041)
-star(fridge,.84,2.57,1.25,.19)
-target(fridge,'feed')
-plant(sides[1],4.98,-6.65)
-box(machine,'#f87862',0,1,0,3.08,1.94,1.97,.29)
-box(machine,'#ffd484',0,1.94,0,3.32,.3,2.14,.14)
-box(machine,'#813937',0,.56,1,1.51,.51,.13,.12)
-ball(machine,ivory,0,1.34,1,.57,.57,.2)
-ball(machine,gold,0,1.34,1.18,.436,.436,.12)
-box(machine,ivory,0,1.34,1.31,.2,.75,.13).rotation.z=-.63
-ball(machine,'#aeebfc',0,3.25,-.38,1.57,1.54,.8)
-for(let j=0;j<3;j++)for(let i=0;i<4-j;i++){
- let x=(i-(3-j)/2)*.706
- let capsule=group(machine,x,2.48+j*.64,.87-.22*x*x)
- capsule.rotation.z=.82*Math.sin(i*4+j)
- ball(capsule,palette[(i+j*2)%6],0,0,0,.39)
- ball(capsule,ivory,0,-.127,0,.363,.278,.364)
-}
-const dome=ball(machine,new T.MeshStandardMaterial({color:'#bcf2ff',roughness:.11,transparent:true,opacity:.22,depthWrite:false}),0,3.22,.08,1.65,1.57,1.39)
-ball(machine,ivory,-.91,4.13,.99,.14,.31,.067).rotation.z=-.64
-ball(machine,pink,0,4.68,0,.89,.24,.75)
-star(machine,0,4.98,0,.32)
-target(machine,'draw')
-plant(sides[3],-4.83,-6.34)
 const taskWall=sides[2].children[0]
-const board=group(taskWall,0,3.41,-5.944)
+const board=group(taskWall,0,3.98,-5.944)
 box(board,wood,0,0,0,6.74,4.56,.23,.11)
 box(board,'#ffc590',0,0,.11,6.61,4.46,.14)
 box(board,wood,0,-2.2,.28,6.97,.2,.61)
@@ -236,7 +119,7 @@ const slate=mesh(board,new T.PlaneGeometry(6.36,4.2),new T.MeshBasicMaterial({ma
 target(slate,'board')
 let list=[],pageIndex=0,running=null,done=[],areas=[]
 function chalk(){
- const count=Math.max(1,Math.ceil(list.length/4))
+ const count=Math.max(1,Math.ceil(list.length/6))
  pageIndex=Math.min(pageIndex,count-1)
  areas=[]
  const text=(v,x,y,size,color=ivory)=>{pen.fillStyle=color;pen.font='bold '+size+'px "PingFang SC",sans-serif';pen.textAlign='center';pen.textBaseline='middle';pen.fillText(v,x,y)}
@@ -247,17 +130,17 @@ function chalk(){
   areas.push([0,0,240,165,-1],[1040,0,240,165,1])
  }
  if(!list.length)text('请家长添加任务',640,480,65)
- list.slice(pageIndex*4,pageIndex*4+4).forEach((task,i)=>{
-  const x=48+i%2*605,y=175+Math.floor(i/2)*325
+ list.slice(pageIndex*6,pageIndex*6+6).forEach((task,i)=>{
+  const x=43+i%3*403+(i>=3&&list.length%6===5?200:0),y=175+Math.floor(i/3)*325
   const checked=done.includes(task.id),active=running===task.id
-  pen.beginPath();pen.roundRect(x,y,578,295,42)
-  pen.fillStyle=checked?'#bde6cc':active?'#ffd574':['#ffefd1','#dbf5eb','#ffe1dc','#deedff'][i]
+  pen.beginPath();pen.roundRect(x,y,383,295,42)
+  pen.fillStyle=checked?'#bde6cc':active?'#ffd574':['#ffefd1','#dbf5eb','#ffe1dc','#deedff','#fff1ac','#f1e4ff'][i]
   pen.fill()
   const art=picture(checked?'✅':task.icon)
-  if(art?.naturalWidth)pen.drawImage(art,x+202,y+9,176,167)
+  if(art?.naturalWidth)pen.drawImage(art,x+103,y+9,176,167)
   else if(art)art.onload=chalk
-  text(task.name.length>7?task.name.slice(0,6)+'…':task.name,x+289,y+227,61,'#44372e')
-  areas.push([x,y,578,295,'task:'+(i+4*pageIndex)])
+  text(task.name.length>6?task.name.slice(0,5)+'…':task.name,x+192,y+227,56,'#44372e')
+  areas.push([x,y,383,295,'task:'+(i+6*pageIndex)])
  })
  map.needsUpdate=true
 }
@@ -281,7 +164,7 @@ function pick(e){
   if(!area)return window.roomTap('tasks')
   code=area[4]
   if(typeof code==='number'){
-   const n=Math.ceil(list.length/4)
+   const n=Math.ceil(list.length/6)
    pageIndex=(pageIndex+code+n)%n;chalk();return
   }
  }
@@ -402,7 +285,7 @@ ball(tail,milk,...spine.getPoint(1).toArray(),.191)
 let bow=group(pet,0,1.14,.89)
 for(let s of [-1,1])ball(bow,'#48bab5',s*.19,0,0,.208,.164,.088)
 ball(bow,gold,0,0,.09,.119)
-let hat=group(head,0,1.15,0);ball(hat,pink,0,.08,0,.78,.43,.74);ball(hat,pink,0,0,.5,.83,.08,.61);flower(hat,0,.21,.73)
+let hat=group(head,0,1.15,0);ball(hat,'#ffc066',0,.08,0,.78,.43,.74);ball(hat,gold,0,0,.32,.99,.08,.61);flower(hat,0,.21,.73)
 import {products,symbols} from './props.js'
 const kit={T,ball,box,group,ivory,pink,mint,wood,gold,brown,star}
 const {apple,milk:milkBottle,cake,ballToy:toy,paper}=products(kit)
@@ -429,13 +312,17 @@ if(tileImage){
   for(const [x,y,w,h] of sections){
    const geometry=new T.PlaneGeometry(w,h)
    const uv=geometry.attributes.uv
-   for(let i=0;i<uv.count;i++)uv.setXY(i,((uv.getX(i)-.5)*w+x+wallWidth/2)/wallWidth,(uv.getY(i)*h+y)/11.5)
+   for(let i=0;i<uv.count;i++)uv.setXY(i,((uv.getX(i)-.5)*w+x+wallWidth/2)/wallWidth,(uv.getY(i)*h+y)/16.5)
    wallpaper.push(mesh(parent,geometry,material,x,y+h/2,-6.035))
   }
  }
 }
 let bubbles=Array.from({length:24},()=>ball(scene,new T.MeshStandardMaterial({color:'#c1faff',transparent:true,opacity:.68}),0,0,0,.16))
 const canvas=r.domElement
+import {furniture} from './playroom.js'
+const toysRoom=furniture(kit,{scene,cam,room,panel,left,right,sides,head,pet,target,shadow,flower,plant,bow,hat,canvas,action})
+export const homeState=toysRoom.sync,playWith=toysRoom.take,putAway=toysRoom.away,companion=toysRoom.focus
+
 let W,start=0,act=''
 let viewportWidth=0,viewportHeight=0,pixelRatio=0
 function resize(){
@@ -443,18 +330,23 @@ function resize(){
  const ratio=Math.min(devicePixelRatio,2)
  if(!width||!height||(width===viewportWidth&&height===viewportHeight&&ratio===pixelRatio))return
  viewportWidth=width;viewportHeight=height;pixelRatio=ratio
- const aspect=width/height,heightInRoom=Math.max(9.4,5.22/aspect)
+ const aspect=width/height,heightInRoom=Math.max(10.65,8.55/aspect)
  W=heightInRoom*aspect
- board.scale.x=Math.min(1,W/7.04)
+ board.scale.setScalar(Math.min(1.22,W/7.04))
  Object.assign(cam,{left:-W/2,right:W/2,top:heightInRoom/2,bottom:-heightInRoom/2})
  cam.updateProjectionMatrix()
  r.setPixelRatio(ratio)
  r.setSize(width,height,false)
- const furnitureScale=Math.max(.52,Math.min(1,W/12))
- left.position.x=-Math.min(6,Math.max(2.34,W*.326))
+ const furnitureScale=Math.max(.72,Math.min(1,W/11.7))
+ left.position.x=-Math.min(6,Math.max(2.34,W*.33))
  right.position.x=-left.position.x
  left.scale.setScalar(furnitureScale)
  right.scale.copy(left.scale)
+ toysRoom.dial.position.y=toysRoom.frame.position.y=Math.min(4.62,heightInRoom*.37-1)
+ toysRoom.dial.position.x=-Math.min(4.55,W*.387)
+ toysRoom.dial.scale.setScalar(Math.min(1,W/11.3))
+ toysRoom.frame.scale.setScalar(Math.min(.86,W/12.6))
+ toysRoom.frame.position.x=-toysRoom.dial.position.x
  rug.scale.x=Math.min(1,W/8)
 }
 resize()
@@ -480,7 +372,7 @@ function resetIdle(){
 }
 document.addEventListener('click',e=>{if(e.target.closest('button'))resetIdle()})
 function rest(t,dt,a,u){
- const elapsed=(t-idleSince)%56
+ const elapsed=toysRoom.awake()?0:roomNight?33:Math.min(23,(t-idleSince)%56)
  const blend=(x,target,k)=>T.MathUtils.lerp(x,target,1-Math.exp(-dt*k))
  const free=!a
  const stretch=a==='wake'?Math.sin(Math.PI*u/2.6):free?smooth(elapsed,49,50)*(1-smooth(elapsed,50,52)):0
@@ -529,7 +421,7 @@ function rest(t,dt,a,u){
 
 let last=0
 function frame(ms){
-requestAnimationFrame(frame);if(document.hidden||ms-last<30)return
+requestAnimationFrame(frame);if(document.hidden||ms-last<30||document.getElementById('story-intro'))return
 let dt=Math.min(.1,(ms-last)/1000);last=ms
 let t=ms/1000,u=t-start,a=u<2.6?act:'',s=Math.sin,m=Math.min(1,u*4,Math.max(0,(2.6-u)*4))
 pet.rotation.y=a=='wiggle'?m*(Math.PI+.44*s(u*13)):0
@@ -544,6 +436,8 @@ head.rotation.y=.07*s(t*1.4)
 eyes.forEach((e,i)=>{e.scale.y=a=='wash'?.1:Math.min(1,.07+Math.abs(s(t*.91))*13);feet[i].position.y=.219;feet[i].position.z=.34;arms[i].rotation.z=(i?1:-1)*(a=='hi'&&i?m*(2+.46*s(t*14)):-.146)})
 rest(t,dt,a,u)
 enjoy(t,dt)
+if(a==="nuzzle")head.rotation.z+=m*.28*s(u*6)
+toysRoom.animate(t,dt,roomNight,current,arms,base)
 food.forEach((o,i)=>{
  o.visible=a==='eat'&&i===meal
  if(!o.visible)return
@@ -574,8 +468,8 @@ function stroke(e){
 let yaw=0,destination=0,drag=null
 const turn=PI/2
 import {picture,iconHTML} from './pictures.js'
-const roomIcons=['cat','fridge','⭐','machine']
-const roomNames=['小橘','冰箱','任务','扭蛋']
+const roomIcons=['cat','medal0','⭐','yarn']
+const roomNames=['回家','荣誉墙','任务','逗猫桌']
 let current=-1
 const fill=new T.DirectionalLight(0xfff9ed,0)
 scene.add(fill)
@@ -587,11 +481,10 @@ function orbit(dt){
  const near=Math.round(yaw/turn)
  const idx=(near%4+4)%4
  const focus=smooth(1-Math.cos(yaw),0,.95)
- const lateral=Math.sin(yaw)*Math.max(.23,1.03-Math.max(0,W-5.22)*.118)
- const height=1+3.64*focus
- const elevation=.35+.19*focus
- const cx=Math.cos(yaw)*lateral,cz=-Math.sin(yaw)*lateral
- cam.position.set(cx+20*Math.sin(yaw),height+20*elevation,cz+20*Math.cos(yaw))
+ const height=1.85+2.79*focus
+ const elevation=.30+.24*focus
+ const cx=0,cz=0
+ cam.position.set(cx+42*Math.sin(yaw),height+42*elevation,cz+42*Math.cos(yaw))
  cam.lookAt(cx,height,cz)
  fill.position.copy(cam.position)
  fill.intensity=roomNight?.18:focus*(.68+.43*Math.sin(yaw))
@@ -604,9 +497,9 @@ function orbit(dt){
   const reveal=smooth(facing,-.10,.28)
   const wallPanel=side.children[0]
   wallPanel.visible=reveal>.001
-  wallPanel.position.y=-11.5*(1-reveal)
+  wallPanel.position.y=-16.5*(1-reveal)
   side.visible=facing>-.10
-  if(i===0)left.visible=right.visible=facing>0
+  if(i===0)left.visible=right.visible=facing>.25
   else entry.visible=facing>0
  })
  if(current!==idx){
@@ -623,6 +516,8 @@ function orbit(dt){
 }
 canvas.onpointerdown=e=>{
  if(!e.isPrimary||e.button!==0)return
+ if(toysRoom.down(e,current))return
+ if(current===0&&!Number(document.body.dataset.guide)&&toysRoom.pickUp(e))return
  const {x,y}=touchPoint(e)
  if(!(lie>.45&&y>.9)&&(x/1.42)**2+((y+.09)/1.28)**2<=1){
   finger=e.pointerId
@@ -634,13 +529,16 @@ canvas.onpointerdown=e=>{
  }
 }
 canvas.onpointermove=e=>{
+ if(toysRoom.move(e))return
  if(finger===e.pointerId)return stroke(e)
  if(!drag||drag.id!==e.pointerId)return
  const dx=e.clientX-drag.x
- if(Math.abs(dx)>7)drag.moving=true
+ if(!Number(document.body.dataset.guide)&&Math.abs(dx)>7)drag.moving=true
  if(drag.moving)destination=drag.angle-dx*turn/Math.min(480,viewportWidth*.62)
 }
 canvas.onpointerup=e=>{
+ if(toysRoom.up(e))return
+ if(finger===e.pointerId){window.pat();return}
  if(!drag||drag.id!==e.pointerId)return
  const d=drag;drag=null
  if(d.moving){
@@ -653,6 +551,7 @@ canvas.onpointerup=e=>{
  }
 }
 canvas.onlostpointercapture=e=>{
+ toysRoom.up(e,true)
  if(finger===e.pointerId){until=performance.now()/1000+1.65;finger=null}
  if(drag?.id===e.pointerId){drag=null;destination=Math.round(yaw/turn)*turn}
 }
@@ -734,17 +633,17 @@ export function bake(){
  const key=new T.DirectionalLight(0xfff5e7,2.37)
  key.position.set(-4,8,5);stage.add(key)
  const toys=symbols(kit)
- const objects={...toys,'🍎':apple,'🥛':milkBottle,'🍰':cake,'⚽':toy,'🧢':hat,'🌸':paper,fridge,machine,cat:head}
+ const objects={...toys,'🍎':apple,'🥛':milkBottle,'🍰':cake,'⚽':toy,'🧢':hat,'🌸':paper,...toysRoom.models,cat:head}
  const output={}
  for(const [id,model] of Object.entries(objects)){
   closed.forEach(lid=>lid.visible=false)
   const o=model.clone()
   o.position.set(0,0,0);o.visible=true; if(id==="⚽")o.rotation.z=.52
   o.traverse(m=>{if(m.material===sm||m.isSprite)m.visible=false})
-  if(id==='cat'){o.children[head.children.indexOf(hat)].visible=false}
+  if(id==='cat'){o.children[head.children.indexOf(toysRoom.models.specs)].visible=false;o.children[head.children.indexOf(hat)].visible=false}
   const angle=['machine','fridge','🥛','🧢'].includes(id)?.21:0
-  const tilt=id==='🍰'?.39:id==='🧢'?.27:.13
-  const size=id==='machine'?448:192
+  const tilt=id==='mat'?1.55:id==='🍰'?.39:id==='🧢'?.27:.13
+  const size=192
   mini.setSize(size,size)
   stage.add(o)
   const bounds=new T.Box3().setFromObject(o)
@@ -781,6 +680,8 @@ for(const section of [panel,taskWall])section.traverse(object=>{
 let roomNight=false
 export function setNight(enabled){
  roomNight=enabled
+ if(!enabled)action('wake')
+ else act=''
  const ambient=scene.children.find(light=>light.isHemisphereLight)
  ambient.color.set(enabled?'#a7baff':'#fff9ed')
  ambient.intensity=enabled?.87:1.55

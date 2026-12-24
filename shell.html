@@ -57,11 +57,13 @@ label{font-size:14px;display:block;text-align:left;flex:1}
 <header><button class=pill id=profile data-a="history"></button><button class=pill id=money data-a="store"></button><button id=sound aria-label="语音" data-a="sound"></button><button id="night" data-a="night" aria-label="夜晚模式" aria-pressed="false"></button><button data-a="parent" aria-label="家长设置">⚙️</button></header>
 <div id=hint></div><div id=toast role=status></div>
 <nav aria-label="转动小屋">
-<button data-side="-1"><b>‹</b><span>扭蛋</span></button>
+<button data-side="-1"><b>‹</b><span>逗猫桌</span></button>
 <button id="tasks" data-a="tasks"></button>
 <button data-a="store" aria-label="商城"><i></i></button>
-<button data-side="1"><span>冰箱</span><b>›</b></button>
+<button data-side="1"><span>荣誉墙</span><b>›</b></button>
 </nav>
+<section id="guide" aria-live="polite" hidden></section>
+<button id="returnToy" data-a="putAway" hidden>收好</button>
 <dialog></dialog>
 <style>
 #money i{font-size:20px;border:3px solid #ffa628;color:#f5990c;background:#ffde57;border-radius:50%;width:30px;line-height:24px;text-align:center}

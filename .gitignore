@@ -43,3 +43,7 @@
 !/story-art/*.webp
 
 !/hosting.cjs
+
+!/habits.js
+!/playroom.js
+!/phase-one.cjs
