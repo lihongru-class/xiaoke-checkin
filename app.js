@@ -509,12 +509,18 @@ function firstStoryPicture(){
  return `<svg class="story-picture story-paper" viewBox="0 0 1024 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs>
    <image id="first-story-art" href="./story-art/01-hidden.png" width="1024" height="1536"/>
-   <clipPath id="story-head"><path d="M322 840 Q327 780 350 778 Q375 778 411 826 Q465 802 513 821 Q556 766 578 777 Q593 788 600 842 Q518 825 420 848 Q368 856 322 840Z"/></clipPath>
-   <clipPath id="story-tail"><path d="M624 851 Q607 790 646 740 Q679 702 726 721 Q763 731 766 760 Q767 780 747 788 Q732 794 715 783 Q677 773 684 857 L660 878Z"/></clipPath>
+   <clipPath id="story-head"><path d="M323 838 Q329 783 349 779 Q370 779 411 825 Q461 803 513 821 Q555 769 575 778 Q590 783 599 839 Q521 824 420 846 Q368 851 323 838Z"/></clipPath>
+   <clipPath id="story-tail"><path d="M625 850 C612 784 642 718 702 718 C735 716 762 735 764 759 C766 783 748 794 728 784 C693 768 674 804 684 854 L660 861Z"/></clipPath>
+   <!-- Fixed edge of the front quilt in the background illustration. -->
+   <clipPath id="story-above-quilt">
+    <path d="M260 620 H810 V856 Q747 836 693 849 C629 870 586 824 462 843 C376 862 342 828 260 826Z"/>
+   </clipPath>
   </defs>
   <image href="./story-art/01-empty.png" width="1024" height="1536"/>
-  <g class="story-cat-head" clip-path="url(#story-head)"><use href="#first-story-art"/></g>
-  <g class="story-cat-tail" clip-path="url(#story-tail)"><use href="#first-story-art"/></g>
+  <g clip-path="url(#story-above-quilt)">
+   <g class="story-cat-head"><use href="#first-story-art" clip-path="url(#story-head)"/></g>
+   <g class="story-cat-tail"><use href="#first-story-art" clip-path="url(#story-tail)"/></g>
+  </g>
  </svg>`
 }
 const firstStoryVoice=new Audio('./story-art/first-line.mp3')
