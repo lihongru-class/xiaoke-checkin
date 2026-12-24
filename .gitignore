@@ -41,3 +41,5 @@
 !/story-art/page-turn.wav
 !/story-art/first-line.mp3
 !/story-art/*.webp
+
+!/deploy.sh
