@@ -498,17 +498,17 @@ async function boot(){
 }
 boot().catch(error=>console.error('小屋启动失败',error)).finally(()=>$('#app-loading')?.remove())
 const storyPages=[
- ['01-hidden.png','我在这儿呢！'],
- ['02-kitten.png','嗨，你来啦！'],
- ['03-friends.png','来接球吧！'],
- ['04-invitation.png','请家长帮忙'],
+ ['01-hidden.webp','我在这儿呢！'],
+ ['02-kitten.webp','嗨，你来啦！'],
+ ['03-friends.webp','来接球吧！'],
+ ['04-invitation.webp','请家长帮忙'],
 ]
 const pageTurnSound=new Audio('./story-art/page-turn.wav')
 pageTurnSound.preload='auto'
 function firstStoryPicture(){
  return `<svg class="story-picture story-paper" viewBox="0 0 1024 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs>
-   <image id="first-story-art" href="./story-art/01-hidden.png" width="1024" height="1536"/>
+   <image id="first-story-art" href="./story-art/01-hidden.webp" x="312" y="708" width="464" height="164"/>
    <clipPath id="story-head"><path d="M323 838 Q329 783 349 779 Q370 779 411 825 Q461 803 513 821 Q555 769 575 778 Q590 783 599 839 Q521 824 420 846 Q368 851 323 838Z"/></clipPath>
    <clipPath id="story-tail"><path d="M625 850 C612 784 642 718 702 718 C735 716 762 735 764 759 C766 783 748 794 728 784 C693 768 674 804 684 854 L660 861Z"/></clipPath>
    <!-- Fixed edge of the front quilt in the background illustration. -->
@@ -516,7 +516,7 @@ function firstStoryPicture(){
     <path d="M260 620 H810 V856 Q747 836 693 849 C629 870 586 824 462 843 C376 862 342 828 260 826Z"/>
    </clipPath>
   </defs>
-  <image href="./story-art/01-empty.png" width="1024" height="1536"/>
+  <image href="./story-art/01-empty.webp" width="1024" height="1536"/>
   <g clip-path="url(#story-above-quilt)">
    <g class="story-cat-head"><use href="#first-story-art" clip-path="url(#story-head)"/></g>
    <g class="story-cat-tail"><use href="#first-story-art" clip-path="url(#story-tail)"/></g>
@@ -533,15 +533,22 @@ function showStory(){
  document.body.append(intro)
  let index=0
  let turning=false
- const draw=()=>{
-  const [image,line]=storyPages[index]
+ // Keep only the next page ready while the child reads the current page.
+ let nextPicture
+ function prepareNextPicture(){
+  const picture=new Image()
+  picture.src='./story-art/'+storyPages[index+1][0]
+  return picture.decode().then(()=>picture,()=>null)
+ }
+ const draw=picture=>{
+  const [,line]=storyPages[index]
   const first=index===0
   const last=index===storyPages.length-1
   intro.dataset.storyFinal=String(last)
   intro.innerHTML=`<article class="story-page">
    <div class="story-scene${first?' story-first':''}">
    ${last?'':'<button type="button" class="story-turn" aria-label="点画面翻页"></button>'}
-   ${first?firstStoryPicture():`<img class="story-picture${last?' story-picture-final':''}" src="./story-art/${image}" width="1024" height="1536" alt="">`}
+   ${first?firstStoryPicture():''}
    ${first?'<span class="story-start-hint">轻点画面</span>':''}
    <div class="story-bubble">
     <h1 id="story-title" tabindex="-1">${last?'给我取个名字吧':'“'+line+'”'}</h1>
@@ -562,6 +569,12 @@ function showStory(){
     </form>`:''}
    </section>
   </article>`
+  if(picture){
+   picture.className=last?'story-picture story-picture-final':'story-picture'
+   picture.alt=''
+   intro.querySelector('.story-scene').prepend(picture)
+  }
+  nextPicture=last?null:prepareNextPicture()
   intro.scrollTop=0
   intro.onclick=async ()=>{
    if(last||turning)return
@@ -575,8 +588,15 @@ function showStory(){
     setTimeout(()=>{turning=false},880)
     return
    }
-   if(first)firstStoryVoice.pause()
    turning=true
+   const next=await nextPicture
+   if(!next){
+    nextPicture=prepareNextPicture()
+    intro.querySelector('h1').textContent='图片加载失败，轻点重试'
+    turning=false
+    return
+   }
+   if(first)firstStoryVoice.pause()
    stopVoice()
    if(s.sound){
     pageTurnSound.currentTime=0
@@ -590,7 +610,7 @@ function showStory(){
     ],{duration:225,easing:'ease-in',fill:'forwards'}).finished
    }
    index++
-   draw()
+   draw(next)
    const page=intro.querySelector('.story-scene')
    if(animate){
     await page.animate([
