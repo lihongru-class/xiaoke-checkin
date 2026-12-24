@@ -1,6 +1,7 @@
 {
   "scripts": {
     "start": "node server.mjs",
+    "hosting": "node hosting.cjs",
     "build": "sh build.sh"
   },
   "dependencies": {

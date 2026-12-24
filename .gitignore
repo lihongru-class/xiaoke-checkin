@@ -42,4 +42,4 @@
 !/story-art/first-line.mp3
 !/story-art/*.webp
 
-!/deploy.sh
+!/hosting.cjs
