@@ -62,7 +62,20 @@ nightSky.visible=false
 for(let i of [-1,1])box(win,ivory,0,i*.98,.53,4.45,.13,.13)
 box(win,ivory,0,0,.54,.15,4,.15)
 box(win,ivory,0,-2.08,.5,5.32,.22,1)
-for(let s of [-1,1])for(let i=0;i<4;i++){let x=s*(1.85+i*.24);ball(win,i%2?'#ffac82':'#ffc193',x,.96,.65,.26,1.86,.21).rotation.z=s*.23;ball(win,'#ffad83',s*2.52+(i-2)*.2,-1.26,.65,.24,.82,.23);ball(win,gold,s*2.49,-.65,.74,.57,.15,.22)}
+// Gather the curtains under a wooden rail, leaving the clock clear.
+box(win,wood,0,2.47,.73,5.56,.13,.13,.06)
+for(const side of [-1,1]){
+ ball(win,gold,side*2.78,2.47,.73,.14)
+ for(let i=0;i<4;i++){
+  const c=i%2?'#ffac82':'#ffc193'
+  const x=1.64+i*.208
+  box(win,c,side*x,2.39,.78,.153,.32,.13,.065)
+  const pleat=box(win,c,side*(x+.215),.85,.73,.32,3.15,.35,.155)
+  pleat.rotation.z=side*.141
+  ball(win,c,side*(2.04+i*.161),-1.23,.72,.21,.86,.242).rotation.z=-side*(i-1.5)*.05
+ }
+ ball(win,gold,side*2.34,-.62,.8,.49,.131,.24)
+}
 let rug=group(scene)
 for(let [w,h,c,y] of [[5,4.18,'#e48c75',.04],[4.94,4.13,'#ffb4a0',.085],[4.54,3.74,ivory,.12],[4.42,3.63,'#ffe6be',.15]])ball(rug,c,0,y,0,w,.07,h)
 for(let i=0;i<62;i++){let a=i*Math.PI/31;ball(rug,ivory,4.73*Math.sin(a),.15,3.94*Math.cos(a),.072,.035,.072)}
@@ -70,10 +83,20 @@ let left=group(room,-5,0,-3.7),right=group(room,5,0,-4.5)
 shadow(left,0,.02,0,5,4)
 function flower(p,x,y,z){for(let i=0;i<5;i++)ball(p,ivory,x+.24*Math.sin(i*1.257),y+.24*Math.cos(i*1.257),z,.19);ball(p,gold,x,y,z+.12,.19)}
 shadow(right,0,.02,0,5,3)
-box(right,wood,0,1.07,0,3.4,2.14,1.36,.16)
-box(right,'#ac6948',0,1.1,.65,3,.0+1.66,.1)
-box(right,'#ffcf93',0,2.16,0,3.65,.23,1.6)
-box(right,mint,.84,.79,.61,1.21,.97,.86,.13);box(right,ivory,.84,.9,1.05,.56,.23,.04)
+for(let i=0;i<6;i++)ball(left,i%2?'#e7a568':'#d69054',0,.14+i*.145,0,1.85+i*.04,.34,1.38+i*.04)
+// Keep the original furniture footprint and turn it into an open care basket.
+ball(left,'#b87546',0,.89,0,1.74,.25,1.29)
+ball(left,'#e8ac71',0,.97,0,1.91,.17,1.44)
+ball(left,'#9d603e',0,1.04,0,1.62,.13,1.15)
+for(let i=0;i<34;i++){
+ const a=i*Math.PI/17
+ ball(left,i%2?'#f2c18c':'#dc9b61',1.79*Math.sin(a),.98,1.31*Math.cos(a),.149,.136,.135)
+}
+// Two open shelves, with a basket in each diagonal corner.
+box(right,'#ac6948',0,1.61,-.55,3.28,3.1,.2)
+for(const sign of [-1,1])box(right,wood,sign*1.56,1.6,0,.26,3.15,1.36,.09)
+for(const y of [.14,1.61,3.14])box(right,y>3?'#ffcf93':wood,0,y,0,y>3?3.58:3.38,.24,1.56,.11)
+
 // Each side has its own furniture group and a cutaway wall facing the room.
 const sides=[room,group(scene),group(scene),group(scene)]
 for(let j=1;j<4;j++){
@@ -288,9 +311,9 @@ ball(bow,gold,0,0,.09,.119)
 let hat=group(head,0,1.15,0);ball(hat,'#ffc066',0,.08,0,.78,.43,.74);ball(hat,gold,0,0,.32,.99,.08,.61);flower(hat,0,.21,.73)
 import {products,symbols} from './props.js'
 const kit={T,ball,box,group,ivory,pink,mint,wood,gold,brown,star}
-const {apple,milk:milkBottle,cake,ballToy:toy,paper}=products(kit)
+const {apple,milk:milkBottle,cake,paper}=products(kit)
 const food=[apple,milkBottle,cake]
-scene.add(toy,...food)
+scene.add(...food)
 let meal=-1
 const wallpaper=[]
 const tileImage=picture('🌸')
@@ -340,11 +363,11 @@ function resize(){
  const furnitureScale=Math.max(.72,Math.min(1,W/11.7))
  left.position.x=-Math.min(6,Math.max(2.34,W*.33))
  right.position.x=-left.position.x
- left.scale.setScalar(furnitureScale)
+ left.scale.set(furnitureScale*.94,furnitureScale,furnitureScale)
  right.scale.copy(left.scale)
  toysRoom.dial.position.y=toysRoom.frame.position.y=Math.min(4.62,heightInRoom*.37-1)
- toysRoom.dial.position.x=-Math.min(4.55,W*.387)
- toysRoom.dial.scale.setScalar(Math.min(1,W/11.3))
+ toysRoom.dial.position.x=-Math.min(4.55,W*.394)
+ toysRoom.dial.scale.setScalar(Math.min(1,W/12))
  toysRoom.frame.scale.setScalar(Math.min(.86,W/12.6))
  toysRoom.frame.position.x=-toysRoom.dial.position.x
  rug.scale.x=Math.min(1,W/8)
@@ -436,7 +459,30 @@ head.rotation.y=.07*s(t*1.4)
 eyes.forEach((e,i)=>{e.scale.y=a=='wash'?.1:Math.min(1,.07+Math.abs(s(t*.91))*13);feet[i].position.y=.219;feet[i].position.z=.34;arms[i].rotation.z=(i?1:-1)*(a=='hi'&&i?m*(2+.46*s(t*14)):-.146)})
 rest(t,dt,a,u)
 enjoy(t,dt)
-if(a==="nuzzle")head.rotation.z+=m*.28*s(u*6)
+if(a==='nuzzle')head.rotation.z+=m*.28*s(u*6)
+if(a==='cheek'){head.rotation.y+=lean*m*.4;head.rotation.x-=m*.16}
+if(a==='earL'||a==='earR'){
+ const side=a==='earL'?-1:1
+ ears[side<0?0:1].rotation.z-=side*m*(.34+.25*s(16*u))
+ head.rotation.z+=side*m*.2
+}
+if(a==='pawL'||a==='pawR'){
+ const side=a==='pawL'?-1:1
+ const paw=arms[side<0?0:1]
+ paw.rotation.x-=.74*m
+ paw.rotation.z+=side*m*(1.82+.35*s(11*u))
+ head.rotation.z+=side*.155*m
+}
+if(a==='tail'){
+ tail.rotation.z+=m*(.26+.23*s(9*u))
+ tail.rotation.y+=m*.42*s(6*u)
+ head.rotation.y+=.68*m
+}
+if(a==='belly'){
+ pet.position.y+=.165*m*Math.abs(s(u*9))
+ head.rotation.z+=m*.21*s(u*8)
+ arms.forEach((o,i)=>o.rotation.z+=(i?1:-1)*m*(.78+.28*s(10*u)))
+}
 toysRoom.animate(t,dt,roomNight,current,arms,base)
 food.forEach((o,i)=>{
  o.visible=a==='eat'&&i===meal
@@ -446,14 +492,19 @@ food.forEach((o,i)=>{
  o.rotation.z=i===1?f*.84:.12*s(u*5)
  o.scale.setScalar(.93*smooth(u,0,.37)*(1-smooth(u,1.34,2.22)))
 })
-toy.rotation.z=.52-u*3
-toy.visible=a=='play';toy.position.set(1.52*s(u*5),.7+Math.abs(s(u*6)),1.44)
 bubbles.forEach((b,i)=>{b.visible=a=='wash';if(b.visible)b.position.set(1.35*s(i*21+u),((u+i*.31)%2)*2,1.53)})
 resize();orbit(dt);r.render(scene,cam)}
 requestAnimationFrame(frame)
 // Track strokes in the projected head ellipse, including when lying down.
 canvas.style.touchAction='none'
 let finger=null,lean=0,targetLean=0,pleasure=0,until=-1
+// The guide uses the same orthographic projection as the front room.
+export function guideTargets(){
+ const {width,height}=canvas.getBoundingClientRect()
+ const k=width/Math.max(8.55,10.65*width/height)
+ const spot=(x,y,z,r)=>({x:width/2+x*k,y:height/2+(1.85-y+.3*z)*k/Math.hypot(1,.3),r:r*k})
+ return {head:spot(0,2.72,.15,1.69),comb:spot(-1.7,1,2.5,.81)}
+}
 function touchPoint(e){
  const point=head.getWorldPosition(new T.Vector3()).project(cam)
  const bounds=canvas.getBoundingClientRect()
@@ -468,13 +519,15 @@ function stroke(e){
 let yaw=0,destination=0,drag=null
 const turn=PI/2
 import {picture,iconHTML} from './pictures.js'
-const roomIcons=['cat','medal0','⭐','yarn']
-const roomNames=['回家','荣誉墙','任务','逗猫桌']
+const roomIcons=['cat','medal0','⭐','basket']
+const roomNames=['回家','荣誉墙','任务','玩具箱']
+// Left and right follow the child's view. The box is a shortcut, not a fourth wall.
+const neighbors=[[1,3],[2,0],[1,0]]
 let current=-1
 const fill=new T.DirectionalLight(0xfff9ed,0)
 scene.add(fill)
 export function goRoom(n){
- destination+=Math.atan2(Math.sin(n*turn-destination),Math.cos(n*turn-destination))
+ destination=n*turn
 }
 function orbit(dt){
  yaw+=(destination-yaw)*(drag?1:1-Math.exp(-dt*8))
@@ -506,25 +559,53 @@ function orbit(dt){
   current=idx
   document.body.dataset.view=idx
   for(const b of document.querySelectorAll('[data-side]')){
-   const j=(idx+Number(b.dataset.side)+4)%4
+   const j=neighbors[idx][b.dataset.side==='-1'?0:1]
    b.querySelector('span').innerHTML=iconHTML(roomIcons[j])+'<em>'+roomNames[j]+'</em>';b.setAttribute('aria-label',roomNames[j])
-   b.dataset.go=j
+   b.dataset.go=j===3?'care':j
+   b.querySelector('b').hidden=j===3
   }
  }
  const overlay=document.querySelector('#hint')
  if(overlay)overlay.hidden=focus>.14
 }
+let touchPart='head'
+function petPart(e){
+ const bounds=canvas.getBoundingClientRect(),ray=new T.Raycaster()
+ ray.setFromCamera({x:2*(e.clientX-bounds.left)/bounds.width-1,y:1-2*(e.clientY-bounds.top)/bounds.height},cam)
+ const hit=ray.intersectObjects([head,torso,tail,...feet,...arms],true).find(h=>{
+  for(let n=h.object;n;n=n.parent)if(!n.visible||n.isSprite||n.material===sm)return false
+  return true
+ })
+ // Pad the ear tips for small fingers when the kitten is moving.
+ const {x,y}=touchPoint(e)
+ if(current===0&&Math.abs(Math.abs(x)-1)<.37&&y<-.86&&y>-1.66)return x<0?'earL':'earR'
+ if(current===0&&lie<.2){
+  if(!hit&&x>1.34&&x<1.82&&y>.48&&y<1.62)return 'tail'
+  if(Math.abs(x)>.41&&Math.abs(x)<1.06&&y>1.55&&y<2.52)return x<0?'pawL':'pawR'
+ }
+ if(!hit)return ''
+ for(let o=hit.object;o;o=o.parent){
+  if(o===tail)return 'tail'
+  if(o===torso)return 'belly'
+  for(let i=0;i<2;i++){
+   if(o===ears[i])return i?'earR':'earL'
+   if(o===feet[i]||o===arms[i])return i?'pawR':'pawL'
+  }
+  if(o===head)return y>.15?'cheek':'head'
+ }
+ return ''
+}
 canvas.onpointerdown=e=>{
  if(!e.isPrimary||e.button!==0)return
  if(toysRoom.down(e,current))return
  if(current===0&&!Number(document.body.dataset.guide)&&toysRoom.pickUp(e))return
- const {x,y}=touchPoint(e)
- if(!(lie>.45&&y>.9)&&(x/1.42)**2+((y+.09)/1.28)**2<=1){
+ touchPart=petPart(e)
+ if(touchPart==='head'||touchPart==='cheek'){
   finger=e.pointerId
   canvas.setPointerCapture(finger)
   stroke(e)
  }else{
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:yaw,moving:false,body:Math.abs(x)<1.12&&y>.45&&y<2.45-1.02*lie}
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:yaw,moving:false,body:touchPart}
   canvas.setPointerCapture(e.pointerId)
  }
 }
@@ -533,20 +614,20 @@ canvas.onpointermove=e=>{
  if(finger===e.pointerId)return stroke(e)
  if(!drag||drag.id!==e.pointerId)return
  const dx=e.clientX-drag.x
- if(!Number(document.body.dataset.guide)&&Math.abs(dx)>7)drag.moving=true
- if(drag.moving)destination=drag.angle-dx*turn/Math.min(480,viewportWidth*.62)
+ if(!drag.body&&!Number(document.body.dataset.guide)&&Math.abs(dx)>7)drag.moving=true
+ if(drag.moving)destination=T.MathUtils.clamp(drag.angle+dx*turn/Math.min(480,viewportWidth*.62),0,2*turn)
 }
 canvas.onpointerup=e=>{
  if(toysRoom.up(e))return
- if(finger===e.pointerId){window.pat();return}
+ if(finger===e.pointerId){window.pat(touchPart);return}
  if(!drag||drag.id!==e.pointerId)return
  const d=drag;drag=null
  if(d.moving){
   const delta=destination-d.angle
   const steps=Math.round(destination/turn)
-  destination=(Math.abs(delta)>.34&&steps===Math.round(d.angle/turn)?steps+Math.sign(delta):steps)*turn
+  destination=T.MathUtils.clamp(Math.abs(delta)>.34&&steps===Math.round(d.angle/turn)?steps+Math.sign(delta):steps,0,2)*turn
  }else if(Math.abs(e.clientY-d.y)<12){
-  if(d.body){if(lie>.4)action('wake');else window.pat()}
+  if(d.body){if(lie>.4)action('wake');else window.pat(d.body)}
   else pick(e)
  }
 }
@@ -633,7 +714,7 @@ export function bake(){
  const key=new T.DirectionalLight(0xfff5e7,2.37)
  key.position.set(-4,8,5);stage.add(key)
  const toys=symbols(kit)
- const objects={...toys,'🍎':apple,'🥛':milkBottle,'🍰':cake,'⚽':toy,'🧢':hat,'🌸':paper,...toysRoom.models,cat:head}
+ const objects={...toys,'🍎':apple,'🥛':milkBottle,'🍰':cake,'⚽':toysRoom.models.ball,'🧢':hat,'🌸':paper,...toysRoom.models,cat:head}
  const output={}
  for(const [id,model] of Object.entries(objects)){
   closed.forEach(lid=>lid.visible=false)

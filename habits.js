@@ -1,14 +1,14 @@
 // Stable IDs are shared by the shop, the meshes and the save file.
 export const catalog=[
- ['yarn','毛线球',0],['duck','小黄鸭',10],['ball','彩色皮球',15],['wand','羽毛逗猫棒',25,2],['mouse','玩具小鼠',30,2],
+ ['duck','小黄鸭',10],['ball','蓝色小皮球',15],['wand','羽毛逗猫棒',25,2],
  ['comb','小木梳',0],['cloth','小毛巾',15],
  ['bow','蝴蝶结',15],['bell','铃铛项圈',20],['hat','小草帽',35,3],['specs','圆框眼镜',40,3],
  ['plant','小盆栽',30,4],['painting','花朵挂画',40,4],['lamp','星星夜灯',60,4],['mat','云朵地毯',80,4]
-].map(([id,name,cost,level=1],i)=>({id,name,cost,level,tab:i<5?0:i<7?1:i<11?2:3}))
+].map(([id,name,cost,level=1],i)=>({id,name,cost,level,tab:i<3?0:i<5?1:i<9?2:3}))
 export const levels=[0,5,15,30,50,80,120,180,250,365]
 export const count=s=>Object.values(s.days).reduce((n,d)=>n+new Set(d.done).size,0)
 export const rank=s=>levels.filter(n=>count(s)>=n).length
-export const available=(s,id)=>!catalog.find(c=>c.id===id)?.cost||s.owned.includes(id)
+export const available=(s,id)=>catalog.some(c=>c.id===id&&(!c.cost||s.owned.includes(id)))
 export const habits=()=>[['🪥','认真刷牙',2,'07:10'],['shirt','自己穿衣',0,'07:30'],['🫧','饭前洗手',0,'11:45'],['🧸','收好玩具',0,'17:30'],['📖','亲子阅读',5,'19:45']].map(([icon,name,min,time],id)=>({id,name,icon,min,time,pay:5}))
 export const badges=['勇敢第一步','美好的一天','第一份礼物','闪闪发光','整理小达人','温柔小主人','坚持小勇士','心愿成真']
 export function award(s,date){
@@ -34,13 +34,19 @@ export function purchase(s,c){
 }
 export function extraState(s){
  const flags={}
- for(const [date,d] of Object.entries(s.days))if(d.pat||d.play||d.bonus||d.lastAlert)flags[date]=[!!d.pat,!!d.play,!!d.bonus,d.lastAlert||0]
- return {v:1,owned:s.owned,equipped:s.equipped,medals:s.medals,hooks:s.hooks,guide:s.guide,bedtime:s.bedtime,confirm:s.confirm,flags}
+ for(const [date,d] of Object.entries(s.days))if(d.pat||d.play||d.bonus||d.tidy||d.lastAlert)flags[date]=[!!d.pat,!!d.play,!!d.bonus,d.lastAlert||0,!!d.tidy]
+ return {v:1,places:s.places,owned:s.owned,equipped:s.equipped,medals:s.medals,hooks:s.hooks,guide:s.guide,bedtime:s.bedtime,confirm:s.confirm,flags}
 }
 export function hydrate(s,data){
  if(data?.v===1){
-  for(const key of ['owned','equipped','medals','hooks','guide','bedtime','confirm'])if(data[key]!=null)s[key]=data[key]
-  for(const [date,[pat,play,bonus,lastAlert]] of Object.entries(data.flags||{}))if(s.days[date])Object.assign(s.days[date],{pat,play,bonus,lastAlert})
+  for(const key of ['places','owned','equipped','medals','hooks','guide','bedtime','confirm'])if(data[key]!=null)s[key]=data[key]
+  for(const [date,[pat,play,bonus,lastAlert,tidy=false]] of Object.entries(data.flags||{}))if(s.days[date])Object.assign(s.days[date],{pat,play,bonus,lastAlert,tidy})
+ }
+ s.places??={}
+ // Retire the old toy mouse at its original price, once per saved purchase.
+ if(s.owned.includes('mouse')){
+  s.coins+=30
+  s.owned=s.owned.filter(id=>id!=='mouse')
  }
  if(s.items[3]&&!s.owned.includes('ball'))s.owned.push('ball')
  if((s.hat||s.items[4])&&!s.owned.includes('hat')){

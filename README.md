@@ -4,9 +4,9 @@
 
 第一次进入小屋会有五步互动引导。点右上角齿轮进入家长设置，可以重播引导、编辑任务、约定愿望和调整作息。点墙上的钟可查看本地时间。默认 07:00 起床、20:30 睡觉，房间只有白天和夜晚两种状态。
 
-横向滑动房间切换视角。点星星去任务板，完成后确认打卡。点击逗猫桌拿玩具，拖到小猫附近或点它一下。摸猫、玩耍和护理每天分别奖励 1、2、2 颗星。所有任务完成后每天另得 5 颗星。购物不影响累计等级或愿望进度。点击左上角头像可查看荣誉墙、挂勋章、查看愿望和每日记录。
+横向滑动房间切换视角。点星星去任务板，完成后确认打卡。新存档有 35 颗星和一把梳子。点底部商店换玩具，拖动左边圆桌上的玩具和小猫玩。玩具用完会留在地上，拖回右边任一收纳箱，每天首次收拾奖励 1 颗星。点箱子可以取出已拥有的玩具，拖回圆桌也能重新摆放。点窗边的许愿瓶存愿望。摸猫、玩耍和护理每天分别奖励 1、2、2 颗星。所有任务完成后每天另得 5 颗星。购物不影响累计等级或愿望进度。点击左上角头像可查看荣誉墙、挂勋章、查看愿望和每日记录。
 
-未登录存档使用浏览器 localStorage 的 `xiaoke.guest`。登录入口在家长设置，支持邮箱验证码。使用支持 WebGL 2 的现代浏览器。提醒需要页面在前台，语音使用内置录音，自定义任务名只以文字显示。家长算术题用于减少误触。
+未登录存档使用浏览器 localStorage 的 `xiaoke.guest`。已注册用户可在故事首页或取名页直接用邮箱验证码登录，也能从家长设置登录。使用支持 WebGL 2 的现代浏览器。提醒需要页面在前台，语音使用内置录音，自定义任务名只以文字显示。家长算术题用于减少误触。
 
 ## 构建与本地预览
 
@@ -27,11 +27,11 @@ CLOUDBASE_PUBLISHABLE_KEY=你的Publishable Key
 
 构建脚本只读取这三个公开值并注入前端；`.env.local` 已被 Git 忽略。缺少它们时页面仍能打开，但登录会提示未配置。`server.mjs` 只是本地静态预览服务器，不提供账号或数据库 API。Publishable Key 在前端可见，**不要**把 CloudBase 的 API Key / 服务端密钥放进仓库或 `.env.local`。
 
-修改 3D 模型后，在安装 Chrome 的电脑上运行 `node bake.cjs` 重新生成 icons.json，再构建 HTML。运行 `node phase-one.cjs` 检查新手引导、打卡、商城和昼夜切换。腾讯云从 main 分支运行 `npm run hosting`，发布预先构建的 index.html 和静态资源到 dist。
+修改 3D 模型后，在安装 Chrome 的电脑上运行 `node bake.cjs` 重新生成 icons.json，再构建 HTML。运行 `node phase-one.cjs` 检查新手引导、打卡、商城和昼夜切换。运行 `node mock-login.cjs` 可在不发送邮件、不连接真实存档的情况下检查老用户登录和会话恢复。腾讯云从 main 分支运行 `npm run hosting`，发布预先构建的 index.html 和静态资源到 dist。
 
 ## 邮箱验证码登录（CloudBase）
 
-- 前端使用 `@cloudbase/js-sdk` 初始化：`cloudbase.init({env, region, accessKey})`，登录调用 `auth.signInWithOtp({email, options:{shouldCreateUser:true}})`，再用返回的 `data.verifyOtp({token})` 完成校验。首次验证通过会自动创建账号。
+- 前端使用 `cloudbase.init({env, region, accessKey, persistence:'local'})`。直接登录使用 `shouldCreateUser:false`，注册入口允许建号。通过 `data.verifyOtp({token})` 校验验证码。启动时由 `auth.getSession()` 恢复会话。默认客户端刷新令牌有效期为 30 天，退出登录、清除站点数据或会话失效后需重新验证。
 - 当前环境 `crowded-kiwi-d3gr8r4z5d3c3425e`（上海 ap-shanghai，免费体验版）已开启「邮箱验证码」登录、关闭用户名密码/匿名/手机号登录，并开启了平台默认邮件代发。在控制台可检查：云开发平台 → 身份认证 → 登录方式 → 邮箱验证码 → 配置发件邮箱 → 开启邮件代发。
 - 仓库不含任何邮件或云服务密钥。`.env.local` 中的 Publishable Key 是公开的客户端密钥，只有登录/数据库权限由 CloudBase Auth + RLS 控制。
 - 换设备时用同一个邮箱登录即可；退出登录只清除当前登录态并切回本机未登录缓存，云端数据保留。

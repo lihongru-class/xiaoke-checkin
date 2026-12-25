@@ -291,3 +291,42 @@ progress::-moz-progress-bar{background:#38b59d}
 dialog:is([data-page=task],[data-page=timer],[data-page=finish],[data-page=reward]){border:3px solid white;box-shadow:0 8px #d6976a,0 16px 30px #7335202e}
 @media(max-width:370px){.bond{gap:5px;font-size:14px}.bond>img{width:36px;height:36px}.row button{padding:9px;font-size:14px}#tick{font-size:21px}}
 @media(max-height:700px) and (orientation:portrait){#guide,#guide span{line-height:1.23}#guide .figurine{width:34px;height:34px}body[data-guide="2"] #guide{bottom:68px}}
+
+.story-login{position:absolute;right:14px;top:max(14px,env(safe-area-inset-top));z-index:3;padding:8px 17px;background:#fff9ecf5;border:2px solid white;min-height:42px;color:#116f65;font-size:15px}
+dialog[open][data-page=shop]{height:min(91dvh,560px);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden}
+dialog[data-page=shop] .tabs{width:100%;margin:10px 0 0}
+dialog[data-page=shop] .shelves{grid-auto-rows:max-content;align-content:start;overflow-y:auto;overscroll-behavior:contain;padding:3px 5px 12px;scrollbar-color:#d29c67 transparent;scrollbar-width:thin}
+dialog[data-page=shop] .future{margin:0}
+@media(max-height:430px){
+ dialog[open][data-page=shop]{padding-block:8px}
+ dialog[data-page=shop] .tabs{margin-top:4px}
+ dialog[data-page=shop] .tabs button{min-height:34px}
+}
+#guide-mark{position:fixed;inset:0;pointer-events:none;z-index:4}
+#guide-mark svg{display:block}
+body:is([data-guide="1"],[data-guide="2"]) #guide{top:max(env(safe-area-inset-top),6dvh);bottom:auto}
+body:is([data-guide="3"],[data-guide="4"]) #guide{bottom:max(24dvh,161px)}
+body[data-guide="5"] #guide{top:50%;bottom:auto;transform:translate(-50%,-50%);left:50%;width:min(92%,370px)}
+body[data-guide="5"] #guide .primary{outline:3px dashed #ffb644;outline-offset:4px;margin:13px 0 7px}
+@media(max-height:650px){
+ body:is([data-guide="1"],[data-guide="2"]) #guide{top:max(env(safe-area-inset-top),9px)}
+}
+@media(orientation:landscape) and (max-height:690px){
+ body:is([data-guide="1"],[data-guide="2"],[data-guide="3"],[data-guide="4"]) #guide{left:8px;top:8px;bottom:auto;width:min(32vw,300px)}
+}
+body[data-loose=yes] #hint{bottom:15dvh}
+[data-story-final="true"] .story-login{position:static;display:block;width:100%;margin-bottom:14px;background:#e4f4e8}
+body[data-loose=yes] #hint{max-width:44vw;white-space:normal;text-align:center;line-height:1.22}
+@media(max-aspect-ratio:4/5){body[data-loose=yes] #hint{max-width:85vw}}
+@media(min-aspect-ratio:4/5){body[data-loose=yes] #hint{display:none}}
+
+@media(max-width:365px){
+ dialog[data-page=shop] .line h2{font-size:17px;white-space:nowrap}
+ dialog[data-page=shop] .line button{min-width:39px;width:39px}
+ dialog[data-page=shop] .line{gap:3px}
+}
+@media(min-aspect-ratio:3/4) and (min-height:691px){
+ body:is([data-guide="1"],[data-guide="2"]) #guide{top:10px;padding:7px}
+ body:is([data-guide="1"],[data-guide="2"]) #guide strong{font-size:18px;margin:0}
+ body:is([data-guide="1"],[data-guide="2"]) #guide button{min-height:39px;padding:6px 16px;margin-top:0}
+}

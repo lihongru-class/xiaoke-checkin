@@ -1,5 +1,5 @@
 import {upgradeStarter,catalog,levels,count,rank,available,habits,badges,award,complete,purchase,extraState,hydrate} from './habits.js'
-import {playWith,homeState,companion,putAway} from './scene.js'
+import {guideTargets,playWith,homeState,companion,putAway} from './scene.js'
 import {decorate,iconHTML} from './pictures.js'
 import {art,sparks} from './design.js'
 import {action,dress,goRoom,updateRoom,setNight} from './scene.js'
@@ -7,13 +7,13 @@ import cloudbase from '@cloudbase/js-sdk'
 const CLOUDBASE_ENV_ID=typeof __CLOUDBASE_ENV_ID__==='string'?__CLOUDBASE_ENV_ID__:''
 const CLOUDBASE_REGION=typeof __CLOUDBASE_REGION__==='string'?__CLOUDBASE_REGION__:'ap-shanghai'
 const CLOUDBASE_PUBLISHABLE_KEY=typeof __CLOUDBASE_PUBLISHABLE_KEY__==='string'?__CLOUDBASE_PUBLISHABLE_KEY__:''
-const cloud=CLOUDBASE_ENV_ID&&CLOUDBASE_PUBLISHABLE_KEY?cloudbase.init({env:CLOUDBASE_ENV_ID,region:CLOUDBASE_REGION,accessKey:CLOUDBASE_PUBLISHABLE_KEY}):null
+const cloud=CLOUDBASE_ENV_ID&&CLOUDBASE_PUBLISHABLE_KEY?cloudbase.init({persistence:'local',env:CLOUDBASE_ENV_ID,region:CLOUDBASE_REGION,accessKey:CLOUDBASE_PUBLISHABLE_KEY}):null
 const auth=cloud?cloud.auth:null
 const rdb=cloud?cloud.rdb():null
 const LEGACY_KEY='xiaoke.1',GUEST_KEY='xiaoke.guest',ACCOUNT_KEY_PREFIX='xiaoke.account.',PENDING_KEY_PREFIX='xiaoke.pending.'
 const $=q=>document.querySelector(q),dlg=$('dialog'),day=()=>new Date().toLocaleDateString('sv-SE')
 function defaultState(){
- return {coins:0,tickets:0,items:[0,0,0,0,0,0],xp:0,sound:true,days:{},tasks:habits(),owned:[],equipped:[],medals:{},hooks:[],confirm:[],guide:false,bedtime:{enabled:true,on:'07:00',off:'20:30'}}
+ return {coins:35,tickets:0,items:[0,0,0,0,0,0],xp:0,sound:true,days:{},tasks:habits(),places:{},owned:[],equipped:[],medals:{},hooks:[],confirm:[],guide:false,bedtime:{enabled:true,on:'07:00',off:'20:30'}}
 }
 function normalizeState(raw){
  const base=defaultState()
@@ -103,6 +103,8 @@ function esc(value){return String(value??'').replace(/[<>&"']/g,c=>({'<':'&lt;',
 function authErrorMessage(error){
  const code=String(error?.code||''),message=String(error?.message||error||'')
  const translations=[
+  ['user not exist','这个邮箱还没有小屋，请返回注册。'],
+  ['user_not_found','这个邮箱还没有小屋，请返回注册。'],
   ['Invalid email','邮箱格式不正确'],
   ['invalid_email','邮箱格式不正确'],
   ['Unable to validate email','邮箱格式不正确'],
@@ -170,7 +172,7 @@ function mergeDays(a={},b={}){
   const merged={...y,...x,done:[...new Set([...(x.done||[]),...(y.done||[])])].sort((p,q)=>p-q),alerts:[...new Set([...(x.alerts||[]),...(y.alerts||[])])].sort((p,q)=>p-q)}
   if(x.wash||y.wash)merged.wash=true
   if(x.brush||y.brush)merged.brush=true
-  for(const flag of ['play','pat','bonus'])if(x[flag]||y[flag])merged[flag]=true
+  for(const flag of ['play','pat','bonus','tidy'])if(x[flag]||y[flag])merged[flag]=true
   out[date]=merged
  }
  return out
@@ -182,6 +184,7 @@ function mergeProgress(localState,cloudState){
  merged.adopted=!!(cloudState.adopted||local.adopted)
  merged.hat=!!(cloudState.hat||local.hat)
  merged.rose=!!(cloudState.rose||local.rose)
+ merged.places={...cloudState.places,...local.places}
  merged.owned=[...new Set([...cloudState.owned,...local.owned])]
  merged.medals={...local.medals,...cloudState.medals}
  merged.guide=local.guide||cloudState.guide
@@ -307,9 +310,9 @@ async function enterAccount(nextUser){
  await flushSync(true)
  return {ok:!lastSyncError,hadCloud:Boolean(cloudState),hadLocal,error:lastSyncError}
 }
-async function requestEmailCode(email){
+async function requestEmailCode(email,shouldCreateUser=true){
  if(!auth)throw new Error('登录服务还没有配置')
- const {data,error}=await auth.signInWithOtp({email,options:{shouldCreateUser:true}})
+ const {data,error}=await auth.signInWithOtp({email,options:{shouldCreateUser}})
  if(error)throw new Error(authErrorMessage(error))
  if(!data?.verifyOtp)throw new Error('验证码发送没有完成，请稍后再试')
  return data.verifyOtp
@@ -380,9 +383,10 @@ function render(){
  $('#tasks').dataset.timer=s.timer?'yes':'no'
  $('#tasks').innerHTML='<i>'+iconHTML('⭐')+'</i> '+(s.timer?(ready()?'去打卡':'继续陪伴'):'今日任务 '+n+'/'+s.tasks.length)+'<span class="return-cat">'+iconHTML('cat')+'回小屋</span>'
  updateRoom(s.tasks,today.done,s.timer)
- homeState({equipped:s.equipped,owned:s.owned,medals:s.medals,hooks:s.hooks,wish:s.wish,progress:progress(),guide:tutorial})
+ homeState({places:s.places,equipped:s.equipped,owned:s.owned,medals:s.medals,hooks:s.hooks,wish:s.wish,progress:progress(),guide:tutorial})
+ document.body.dataset.loose=Object.values(s.places).includes('floor')?'yes':'no'
  document.body.dataset.holding=holding
- $('#hint').textContent=holding?'拖到小猫身边，或点点小猫':s.timer?'我在这里陪你':n===s.tasks.length&&n?'今天真棒！摸摸我吧':'摸摸我的小脑袋吧'
+ $('#hint').textContent=holding?'拖到小猫身边，或点点小猫':s.timer?'我在这里陪你':document.body.dataset.loose==='yes'?'把玩具拖回箱子吧':n===s.tasks.length&&n?'今天真棒！摸摸我吧':'摸摸我的小脑袋吧'
  save()
 }
 import recordings from './voices.json'
@@ -415,6 +419,42 @@ dlg.dataset.page=m;dlg.classList.toggle('login-dialog',m==='login');dlg.setAttri
 decorate(dlg);dlg.querySelector('[data-a=repeat]').hidden=!recordings[msg];dlg.querySelector('[data-a=repeat]').setAttribute('aria-label','再听一遍');if(!dlg.open)dlg.showModal();dlg.scrollTop=0;speak(msg)}
 function close(){companion(false);focusTask=false;stopVoice();mode='';dlg.close();render()}
 dlg.oncancel=e=>{e.preventDefault();close()}
+// Cut holes in one translucent layer so the original controls remain operable.
+function markGuide(){
+ const layer=$('#guide-mark')
+ layer.hidden=!tutorial
+ if(!tutorial){layer.innerHTML='';return}
+ const {head,comb}=guideTargets()
+ const areas=[]
+ function circle({x,y,r}){areas.push('<circle cx="'+x+'" cy="'+y+'" r="'+r+'"/>')}
+ function box(el){
+  const {x,y,width:w,height:h}=el.getBoundingClientRect()
+  areas.push('<rect x="'+(x-6)+'" y="'+(y-5)+'" width="'+(w+12)+'" height="'+(h+10)+'" rx="'+((h+10)/2)+'"/>')
+  return {x:x+w/2,y}
+ }
+ let line=''
+ if(tutorial<=2){
+  circle(head)
+  if(tutorial===1){
+   const x=head.x+head.r*.63,y=head.y-head.r*.7
+   line='M'+(x+48)+' '+(y-58)+' q 10 37 -48 58 m 11 -22 q -4 15 -11 22 l 24 4'
+  }else{
+   circle(comb)
+   const x=comb.x,y=comb.y-comb.r-5
+   const dx=head.x-head.r*.46-x,dy=head.y-y
+   line='M'+x+' '+y+' q -5 '+(dy-15)+' '+dx+' '+dy+' l -16 -13 m 16 13 l -15 10'
+  }
+ }else if(tutorial<5){
+  const {x,y}=box($('.learn'))
+  line='M'+(x-41)+' '+(y-77)+' q 44 10 41 62 m -14 -19 q 10 10 14 19 l 14 -20'
+ }
+ const holes=areas.join('')
+ layer.innerHTML='<svg width="100%" height="100%" aria-hidden="true"><defs><mask id="focus-hole"><rect width="100%" height="100%" fill="white"/><g fill="black">'+holes+'</g></mask></defs><rect width="100%" height="100%" fill="rgba(31,19,17,.50)" mask="url(#focus-hole)"/><g fill="none" stroke="#fff0a0" stroke-width="3" stroke-dasharray="8 6">'+holes+'</g>'+(line?'<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+line+'" stroke="#9d4a27" stroke-width="9"/><path d="'+line+'" stroke="#ffe477" stroke-width="5"/></g>':'')+'</svg>'
+}
+function alignGuide(){if(tutorial)requestAnimationFrame(markGuide)}
+window.addEventListener('resize',alignGuide)
+new ResizeObserver(alignGuide).observe($('#tasks'))
+new MutationObserver(alignGuide).observe(document.body,{attributes:true,attributeFilter:['data-view']})
 function guide(step){
  if(dlg.open)close()
  putAway();holding=''
@@ -423,31 +463,31 @@ function guide(step){
  $('#guide').hidden=!step
  document.querySelectorAll('.learn').forEach(b=>b.classList.remove('learn'))
  if(!step){
-  s.guide=true;goRoom(0);render();action('joy')
+  markGuide();s.guide=true;goRoom(0);render();action('joy')
   toast('欢迎回家，'+(s.profile?.childName||'小伙伴')+'！','嗨，你来啦！')
   return
  }
  const [title,note,line]=[
-  [],['摸摸我的小脑袋','试着用手指轻轻摸一下我','再摸摸我的小脑袋吧！'],
-  ['陪我玩毛线球','把毛线球拖给我，或点一下我','来接球吧！'],
-  ['找到今天的好习惯','点下面的小星星，看看任务板','点星星做任务，点小猫一起玩！'],
-  ['做好一件事，收获星星','做完再打卡。星星可以换玩具，点右上角看看吧','今天想先做什么呀？点一下图片吧。'],
-  ['这是我们的百宝柜','换来的玩具可以一直玩。现在，去小屋吧！','选一个喜欢的东西吧']
+  [],['摸摸我的小脑袋','轻轻摸一摸圈里的小猫','再摸摸我的小脑袋吧！'],
+  ['帮我梳梳毛','按住小木梳，沿箭头拖到我的头上','再摸摸我的小脑袋吧！'],
+  ['找到今天的好习惯','点箭头下的星星，打开任务板','点星星做任务，点小猫一起玩！'],
+  ['做好一件事，收获星星','做完任务再打卡。点下面的小商店换玩具','今天想先做什么呀？点一下图片吧。'],
+  ['这是我们的百宝柜','玩具可以一直玩。玩好后，拖回右边的箱子吧！','选一个喜欢的东西吧']
  ][step]
- $('#guide').innerHTML='<small>小屋初体验　'+step+' / 5</small><strong>'+title+'</strong><span>'+note+'</span>'+btn('guideNext',step===5?'开始玩':step===1?'摸摸它':step===2?'把球递给它':step===3?'去任务板':'看看百宝柜','primary')+(step===5?'':btn('guideEnd','跳过','skip'))
+ $('#guide').innerHTML='<small>小屋初体验　'+step+' / 5</small><strong>'+title+'</strong><span>'+note+'</span>'+btn('guideNext',step===5?'开始玩':step===1?'摸摸它':step===2?'梳一梳':step===3?'去任务板':'看看百宝柜','primary')+(step===5?'':btn('guideEnd','跳过','skip'))
  goRoom(step===4?2:0)
  if(step===1)action('hi')
- if(step===2)playWith('yarn')
+ if(step===2)playWith('comb')
  if(step===3)$('#tasks').classList.add('learn')
- if(step===4)$('#money').classList.add('learn')
+ if(step===4)$('nav [data-a=store]').classList.add('learn')
  if(step===5)$('#guide strong').insertAdjacentHTML('afterend','<div>'+['duck','comb','hat'].map(iconHTML).join('')+'</div>')
- render();speak(line)
+ render();markGuide();speak(line)
 }
 function guideClick(b){
  if(b.dataset.a==='guideEnd')guide(0)
- else if(b.dataset.a==='guideNext'||b.id==='tasks'&&tutorial===3||b.id==='money'&&tutorial===4){
+ else if(b.dataset.a==='guideNext'||b.id==='tasks'&&tutorial===3||b.dataset.a==='store'&&tutorial===4){
   if(tutorial===1)window.pat()
-  else if(tutorial===2)window.used('yarn')
+  else if(tutorial===2)window.used('comb')
   else guide(tutorial===5?0:tutorial+1)
  }
  return true
@@ -462,12 +502,22 @@ function interact(key,value,label,line){
  }
  toast(label+(first?'  ⭐ +'+value:''),line)
 }
-window.pat=()=>{
+const reactions={
+ head:['nuzzle','再摸摸我的小脑袋吧！'],
+ cheek:['cheek','蹭蹭你的手～'],
+ earL:['earL','左耳听到你啦！'],earR:['earR','右耳听到你啦！'],
+ pawL:['pawL','来击掌！'],pawR:['pawR','拉拉小手吧！'],
+ belly:['belly','嘻嘻，好痒呀！'],
+ tail:['tail','跟我一起，扭一扭！']
+}
+window.pat=(part='head')=>{
  if(tutorial===1){action('joy');guide(2);return}
- if(tutorial===2)return window.used('yarn')
+ if(tutorial===2)return window.used('comb')
  if(tutorial||focusTask)return
- if(!nightMode())action(rank(s)>1?'nuzzle':'hi')
- interact('pat',1,nightMode()?'呼噜呼噜…':'好喜欢你呀',nightMode()?'':'嘻嘻，好痒呀！')
+ const [motion,line]=reactions[part]||reactions.head
+ const night=nightMode()
+ if(!night)action(motion)
+ interact('pat',1,night?'呼噜呼噜…':line,!night&&recordings[line]?line:'')
 }
 window.used=id=>{
  if(tutorial===2){action('joy');guide(3);return}
@@ -480,8 +530,28 @@ window.used=id=>{
   if(id==='hat')s.hat=true
   action('hi');toast(c.tab===2?'好看吗？':'小屋焕然一新啦','好看吗？')
   finishPlay()
- }else if(c.tab===1)interact('brush',2,'好舒服呀','好舒服呀，再梳一下嘛。')
- else interact('play',2,'接住啦！','接住啦！')
+ }else{
+  s.places[id]='floor'
+  finishPlay()
+  if(c.tab===1)interact('brush',2,'好舒服呀','好舒服呀，再梳一下嘛。')
+  else interact('play',2,'接住啦！','接住啦！')
+ }
+}
+window.onTable=id=>{
+ if(!holding||id!==holding||tutorial||!available(s,id))return
+ delete s.places[id]
+ finishPlay()
+ toast('摆回圆桌啦','')
+}
+window.tidy=id=>{
+ if(!holding||id!==holding||tutorial)return
+ const c=catalog.find(c=>c.id===id)
+ if(!c||c.tab>1||!available(s,id))return
+ const loose=s.places[id]==='floor'
+ s.places[id]='box'
+ finishPlay()
+ if(loose)interact('tidy',1,'收拾好啦，谢谢你！','')
+ else toast('放进玩具箱啦','')
 }
 function finishPlay(){
  holding='';putAway();$('#returnToy').hidden=true
@@ -534,23 +604,31 @@ function reward(t){
  page('reward','做到了！','打卡成功！','<div class=prize>'+iconHTML(t.icon)+'<strong>'+stars(t.pay+result.bonus)+'</strong></div><p>你完成了「'+esc(t.name)+'」'+(result.bonus?'，全部做完多得 5 颗星！':'！')+'</p>'+(rank(s)>before?'<p>一起升到 Lv.'+rank(s)+' 啦！</p>':'')+(full?btn('wish','许愿瓶装满了！'):'')+(result.earned.length?btn('history','挂上新勋章'):'')+' '+btn('close','回小屋','primary'))
  if(!nightMode())sparks(dlg)
 }
-function shop(tab=section,care=false){
+function toyBox(){
+ const body=catalog.map((c,i)=>{
+  if(c.tab>1||!available(s,c.id))return ''
+  const place={floor:'地上',box:'箱里'}[s.places[c.id]]||'桌上'
+  return card('use:'+i,iconHTML(c.id),c.name,place+' · 拿起来','mine')
+ }).join('')
+ page('care','玩具箱','','<p>点一下拿出来，拖给小猫或摆回圆桌</p><div class="grid shelves">'+body+'</div><small>把地上的玩具拖回箱子，每天第一次得 1 颗星</small>')
+}
+function shop(tab=section){
  section=tab
  const labels=['玩具','打理','打扮','装饰','未来']
  const body=tab===4?'<p class=future>小冰箱 · 惊喜扭蛋机<br>绘本书柜 · 新伙伴帐篷<br><small>敬请期待</small></p>':catalog.map((c,i)=>{
-  if(care?c.tab>1||!available(s,c.id):c.tab!==tab)return ''
+  if(c.tab!==tab)return ''
   const own=available(s,c.id),on=s.equipped.includes(c.id)
   return card(own?'use:'+i:'buy:'+i,iconHTML(c.id),c.name,own?on?'已放好 · 收起':c.tab===2?'试穿':c.tab===3?'布置':'拿起来':rank(s)<c.level?'Lv.'+c.level+' 解锁':stars(c.cost),own?'mine':'')
  }).join('')
- page('shop',care?'逗猫桌':'百宝柜　'+stars(s.coins),'选一个喜欢的东西吧',(care?'<p>选好以后，拖给我或点点我</p>':'<div class=tabs>'+labels.map((v,i)=>btn('tab:'+i,v,i===tab?'active':'')).join('')+'</div>')+'<div class="grid shelves">'+body+'</div>'+(care?btn('store','去百宝柜看看'):'<small>兑换一次，一直拥有</small>'))
+ page('shop','百宝柜　'+stars(s.coins),'选一个喜欢的东西吧','<div class=tabs>'+labels.map((v,i)=>btn('tab:'+i,v,i===tab?'active':'')).join('')+'</div><div class="grid shelves">'+body+'</div><small>兑换一次，一直拥有</small>')
 }
 function wishPage(){
  const w=s.wish,n=progress()
- page('wish','我们的许愿瓶','','<div class=bottle>'+Array.from({length:w?Math.ceil(15*n/w.goal):0},()=>iconHTML('⭐')).join('')+'</div>'+(w?'<h3>'+esc(w.text)+'</h3><progress value="'+n+'" max="'+w.goal+'"></progress><p>'+n+' / '+w.goal+'　'+(w.fulfilled?'心愿成真！':n===w.goal?'装满啦！去告诉爸爸妈妈吧':'完成好习惯，点亮星星')+'</p>':'请爸爸妈妈一起约定一个愿望。')+btn('parent','家长设置'))
+ page('wish','我们的许愿瓶','','<div class=bottle>'+Array.from({length:w?Math.ceil(15*n/w.goal):0},()=>iconHTML('⭐')).join('')+'</div>'+(w?'<h3>'+esc(w.text)+'</h3><progress value="'+n+'" max="'+w.goal+'"></progress><p>'+n+' / '+w.goal+'　'+(w.fulfilled?'心愿成真！':n===w.goal?'装满啦！去告诉爸爸妈妈吧':'完成好习惯，点亮星星')+'</p>':'<p>和爸爸妈妈一起，把小愿望放进瓶子吧。</p>')+(!w||w.fulfilled?btn('wishNew',w?'再存一个愿望':'存愿望','primary'):btn('parent','家长设置')))
 }
-function wishEdit(){
+function wishEdit(fromBottle=false){
  const w=s.wish
- page('wishEdit','和孩子约定愿望','','<form class=profile-form><label>小愿望（仅保存在这台设备）<input maxlength=80 required name=wish value="'+esc(w?.fulfilled?'':w?.text)+'"></label><label>需要完成的任务数<select name=goal>'+[15,35,100].map(n=>'<option '+(w?.goal===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><button class=primary>保存约定</button></form>'+(w&&!w.fulfilled&&progress()===w.goal?btn('grant','我们已经实现愿望了'):'')+btn('manage','返回'))
+ page('wishEdit',fromBottle?'存一个小愿望':'和孩子约定愿望','','<form class=profile-form><label>小愿望（仅保存在这台设备）<input maxlength=80 required name=wish value="'+esc(w?.fulfilled?'':w?.text)+'"></label><label>需要完成的任务数<select name=goal>'+[15,35,100].map(n=>'<option '+(w?.goal===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><button class=primary>'+(fromBottle?'存进愿望瓶':'保存约定')+'</button></form>'+(w&&!w.fulfilled&&progress()===w.goal?btn('grant','我们已经实现愿望了'):'')+btn(fromBottle?'wish':'manage','返回'))
  $('dialog form').onsubmit=e=>{
   e.preventDefault()
   const f=new FormData(e.target),text=f.get('wish').trim()
@@ -598,6 +676,7 @@ case 'hang':
  break
 case 'hook':window.hang(+code.split(':')[2],i);close();break
 case 'wish':wishPage();break
+case 'wishNew':if(!s.wish||s.wish.fulfilled)wishEdit(true);break
 case 'wishEdit':wishEdit();break
 case 'grant':if(s.wish&&progress()===s.wish.goal){s.wish.fulfilled=true;award(s,day());wishPage()}break
 case 'tasks':tasks();break
@@ -620,7 +699,7 @@ case 'pause':
  timer();break
 case 'stop':s.timer=null;close();break
 case 'store':shop(0);break
-case 'care':shop(0,true);break
+case 'care':toyBox();break
 case 'tab':shop(i);break
 case 'buy':{
  const c=catalog[i],locked=rank(s)<c.level,can=!locked&&s.coins>=c.cost
@@ -629,7 +708,7 @@ case 'buy':{
 case 'pay':
  if(!purchase(s,catalog[i]))return
  award(s,day())
- page('pay','收到啦！','要现在用吗？','<div class=prize>'+iconHTML(catalog[i].id)+'</div>'+btn('close','收好')+' '+btn('use:'+i,'现在用','primary'));break
+ page('pay','收到啦！','要现在用吗？','<div class=prize>'+iconHTML(catalog[i].id)+'</div>'+btn('close',catalog[i].tab<2?'放到桌上':'收好')+' '+btn('use:'+i,'现在用','primary'));break
 case 'use':{
  const c=catalog[i]
  if(!c||!available(s,c.id))return
@@ -640,14 +719,16 @@ case 'use':{
  }else if(c.tab===3)window.used(c.id)
  else{
   holding=c.id;playWith(holding);$('#returnToy').hidden=false
-  toast('拖给我，或点点我吧',c.tab===0?'来接球吧！':'')
+  $('#returnToy').textContent=c.tab===2?'取消':'放回箱子'
+  toast(c.tab===2?'点点我，帮我戴上吧':'拖给我玩，拖回箱子收好',c.id==='ball'?'来接球吧！':'')
  }
  break}
-case 'putAway':finishPlay();break
+case 'putAway':if(catalog.some(c=>c.id===holding&&c.tab<2))window.tidy(holding);else finishPlay();break
 case 'clock':page('clock','小屋时间','','<h2 style="margin:18px">'+new Date().toTimeString().slice(0,5)+'</h2><p>'+ (nightMode()?'晚安，明天见':'白天好，来玩吧')+'</p><p>起床 '+bedtime.on+' · 睡觉 '+bedtime.off+'</p>'+btn('parent','家长设置'));break
 case 'home':goRoom(0);break
 case 'parent':page(a,'家长入口','请家长帮忙','<p>请选择 7 × 8 的答案</p><div class=row>'+[49,56,63].map(x=>btn(x===56?'manage':'close',x)).join('')+'</div>');break
 case 'account':accountPage();break
+case 'directLogin':pendingVerifyOtp=null;pendingEmail='';loginPage('',true);break
 case 'login':pendingVerifyOtp=null;pendingEmail='';loginPage();break
 case 'syncNow':syncPending=true;flushSync();break
 case 'logout':logoutAccount();break
@@ -669,6 +750,11 @@ document.addEventListener('click',e=>{
  const turn=e.target.closest('[data-side]')
  if(turn){
   if(tutorial)return
+  if(turn.dataset.go==='care'){
+   if(holding&&catalog.some(c=>c.id===holding&&c.tab<2))return window.tidy(holding)
+   if(holding)finishPlay()
+   return run('care')
+  }
   if(holding)finishPlay()
   if(+turn.dataset.go===1&&!Object.keys(s.medals).length)return medals()
   return goRoom(+turn.dataset.go)
@@ -725,7 +811,7 @@ function heartbeat(){
 async function boot(){
  await initAuth()
  if((s.adopted||s.timer)&&$('#story-intro'))$('#story-intro').remove()
- else if(!s.adopted&&!s.timer)showStory()
+ else if(!s.adopted&&!s.timer)showStory(Boolean(user))
  render()
  if(s.timer)tasks();else if(s.adopted&&!s.guide)guide(1)
  setInterval(heartbeat,400)
@@ -760,13 +846,13 @@ function firstStoryPicture(){
 }
 const firstStoryVoice=new Audio('./story-art/first-line.mp3')
 firstStoryVoice.preload='auto'
-function showStory(){
+function showStory(namesOnly=false){
  if(s.adopted||s.timer||$('#story-intro'))return
  const intro=document.createElement('main')
  intro.id='story-intro'
  intro.setAttribute('aria-labelledby','story-title')
  document.body.append(intro)
- let index=0
+ let index=namesOnly?storyPages.length-1:0
  let turning=false
  // Keep only the next page ready while the child reads the current page.
  let nextPicture
@@ -782,6 +868,7 @@ function showStory(){
   intro.dataset.storyFinal=String(last)
   intro.innerHTML=`<article class="story-page">
    <div class="story-scene${first?' story-first':''}">
+   ${!user&&(first||last)?'<button type="button" class="story-login">已有账号，直接登录</button>':''}
    ${last?'':'<button type="button" class="story-turn" aria-label="点画面翻页"></button>'}
    ${first?firstStoryPicture():''}
    ${first?'<span class="story-start-hint">轻点画面</span>':''}
@@ -794,12 +881,11 @@ function showStory(){
     ${last?`<form class="story-form">
      <label>小猫的名字<input name="petName" maxlength="12" required></label>
      <label>小朋友的名字<input name="childName" maxlength="24" required></label>
-     <label>小愿望 <span>（选填，保存在这台设备）</span><input name="wish" maxlength="80"></label>
      ${user?'':`<label>家长邮箱<input type="email" name="email" autocomplete="email"></label>
      <button type="button" class="story-send">获取验证码</button>
      <label>验证码<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>`}
      <p class="story-status" role="status"></p>
-     <button type="submit" class="primary">${user?'走进小屋':'登录并走进小屋'}</button>
+     <button type="submit" class="primary">${user?'走进小屋':'注册并走进小屋'}</button>
      ${user?'':'<button type="button" class="story-guest">先在这台设备玩</button>'}
     </form>`:''}
    </section>
@@ -811,6 +897,14 @@ function showStory(){
   }
   nextPicture=last?null:prepareNextPicture()
   intro.scrollTop=0
+  const direct=intro.querySelector('.story-login')
+  if(direct&&last)intro.querySelector('.story-copy').prepend(direct)
+  if(direct)direct.onclick=e=>{
+   e.stopPropagation()
+   firstStoryVoice.pause()
+   pendingVerifyOtp=null;pendingEmail=''
+   loginPage('',true)
+  }
   intro.onclick=async ()=>{
    if(last||turning)return
    if(first&&!intro.querySelector('.story-first').classList.contains('revealed')){
@@ -859,11 +953,14 @@ function showStory(){
   if(!first)speak(line)
   if(last)bindStoryForm(intro)
  }
- draw()
+ if(namesOnly){
+  const picture=new Image();picture.src='./story-art/'+storyPages[index][0]
+  draw(picture)
+ }else draw()
 }
 function bindStoryForm(intro){
  const form=intro.querySelector('form')
- const {petName,childName,wish,email,code}=form.elements
+ const {petName,childName,email,code}=form.elements
  const status=form.querySelector('.story-status')
  const buttons=[...form.querySelectorAll('button')]
  const busy=value=>{
@@ -871,10 +968,10 @@ function bindStoryForm(intro){
  }
  const finish=()=>{
   if(!s.adopted){
+   if(s.coins===0&&!hasProgress(s))s.coins=35
    s.profile={...s.profile,petName:petName.value.trim(),childName:childName.value.trim()}
    s.adopted=true
   }
-  if(wish.value.trim()&&!s.wish)s.wish={text:wish.value.trim(),goal:15,start:count(s)}
   intro.remove()
   render()
   if(s.timer)timer();else if(!s.guide)guide(1);else action('hi')
@@ -920,7 +1017,7 @@ function bindStoryForm(intro){
 function authUnavailable(){
  page('login','账号与存档','云端登录还没有配置','<p>当前构建没有配置 CloudBase 登录信息，资料仍只保存在这台设备。</p><p>请检查 <code>.env.local</code> 中的 <code>CLOUDBASE_ENV_ID</code>、<code>CLOUDBASE_REGION</code> 和 <code>CLOUDBASE_PUBLISHABLE_KEY</code>，然后重新构建。</p><p>'+btn('manage','返回')+'</p>')
 }
-function loginPage(notice=''){
+function loginPage(notice='',direct=false){
  if(!authAvailable)return authUnavailable()
  const sent=Boolean(pendingVerifyOtp&&pendingEmail),email=pendingEmail
  page('login',sent?'输入邮箱验证码':'欢迎回到小屋','用邮箱验证码登录，每个账号的小屋进度都会保存在自己的云端存档里。',`
@@ -931,14 +1028,14 @@ function loginPage(notice=''){
   ${sent?`<label>邮箱验证码<input name="code" class="login-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required autofocus></label>
   <p class="auth-hint" id="auth-hint" role="status">验证码已发送到 ${esc(email)}，请查收邮箱。</p>
   <p class="auth-error" id="auth-error" role="alert"></p>
-  <p><button type="submit" class="primary">登录 / 注册</button></p>
+  <p><button type="submit" class="primary">${direct?'登录并回到小屋':'登录 / 注册'}</button></p>
   <p><button type="button" id="resend-code">重新获取验证码</button></p>`:`
   <p class="auth-error" id="auth-error" role="alert"></p>
   <p><button type="submit" class="primary">获取验证码</button></p>`}
  </form>
- <small>首次登录会自动创建账号，当前设备的进度会合并到该账号。</small>
- ${sent?'<p>'+btn('login','换个邮箱')+'</p>':''}
- <p>${btn('manage','返回家长设置')}</p>`)
+ <small>${direct?'使用注册时的邮箱。同一浏览器可保持登录 30 天。':'首次登录会自动创建账号，当前设备的进度会合并到该账号。'}</small>
+ ${sent?'<p>'+btn(direct?'directLogin':'login','换个邮箱')+'</p>':''}
+ <p>${direct?btn('close','返回'):btn('manage','返回家长设置')}</p>`)
  const form=$('#login-form'),errorEl=$('#auth-error'),button=form.querySelector('button[type=submit]')
  if(sent){
   const hint=$('#auth-hint'),resend=$('#resend-code')
@@ -953,7 +1050,7 @@ function loginPage(notice=''){
   resend.onclick=async()=>{
    resend.disabled=true
    try{
-    pendingVerifyOtp=await requestEmailCode(email)
+    pendingVerifyOtp=await requestEmailCode(email,!direct)
     hint.textContent='验证码已重新发送到 '+email
     errorEl.textContent='';remain=60;resend.textContent='重新获取（60 秒后）'
    }catch(error){errorEl.textContent=error.message;hint.textContent='';speak(error.message);resend.disabled=false}
@@ -966,7 +1063,16 @@ function loginPage(notice=''){
    const code=String(data.get('code')||'').replace(/\s/g,'')
    if(!/^\d{6}$/.test(code)){errorEl.textContent='请输入 6 位数字验证码';speak(errorEl.textContent);return}
    button.disabled=true;errorEl.textContent=''
-   try{await verifyEmailCode(code)}
+   try{await verifyEmailCode(code,direct?()=>{
+    if(!s.adopted&&!s.timer){
+     // A registered address may still need to finish naming the kitten.
+     $('#story-intro')?.remove()
+     showStory(true)
+    }else if(s.timer)tasks()
+    else if(!s.guide)guide(1)
+    else action('hi')
+    if(lastSyncError)toast('云端同步失败：'+lastSyncError)
+   }:null)}
    catch(error){errorEl.textContent=error.message;speak(error.message)}
    finally{button.disabled=false}
   }else{
@@ -974,9 +1080,9 @@ function loginPage(notice=''){
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)){errorEl.textContent='请输入正确的邮箱地址';speak(errorEl.textContent);return}
    button.disabled=true;errorEl.textContent=''
    try{
-    pendingVerifyOtp=await requestEmailCode(address)
+    pendingVerifyOtp=await requestEmailCode(address,!direct)
     pendingEmail=address
-    if(form.isConnected&&dlg.open)loginPage()
+    if(form.isConnected&&dlg.open)loginPage('',direct)
    }catch(error){errorEl.textContent=error.message;speak(error.message)}
    finally{button.disabled=false}
   }

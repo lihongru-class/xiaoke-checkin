@@ -1,6 +1,6 @@
 // Build the product models once. The preview renderer uses these same objects.
 export function products({T,group,box,ball,ivory,pink,gold,brown,mint}){
- const apple=new T.Group(),milk=new T.Group(),cake=new T.Group(),ballToy=new T.Group(),paper=new T.Group()
+ const apple=new T.Group(),milk=new T.Group(),cake=new T.Group(),paper=new T.Group()
  const red='#f65242',leaf='#68c67a'
  for(let s of [-1,1]){
   ball(apple,red,.13*s,-.07,0,.36,.442,.43).rotation.z=-s*.19
@@ -22,19 +22,13 @@ export function products({T,group,box,ball,ivory,pink,gold,brown,mint}){
  for(let j=0;j<10;j++)ball(cake,ivory,.407*Math.sin(j*.628),.215,.407*Math.cos(j*.628),.116)
  ball(cake,red,0,.355,0,.174,.19,.174)
  ball(cake,leaf,.11,.512,0,.13,.048,.073).rotation.z=.38
- ball(ballToy,'#ff7976',0,0,0,.44)
- for(let y of [-.21,0,.21]){
-  const ring=new T.Mesh(new T.TorusGeometry(Math.sqrt(.44**2-y*y),y? .023:.047,12,48),new T.MeshStandardMaterial({color:y?ivory:gold}))
-  ring.rotation.x=Math.PI/2;ring.position.y=y;ballToy.add(ring)
- }
- ballToy.rotation.z=.52
  box(paper,'#f1bbd7',0,0,0,1,1,.036,.018)
  for(let i=-2;i<=2;i++)box(paper,'#fbd9e7',i*.2,0,.02,.069,.99,.013)
  for(let [x,y,r] of [[-.19,.16,.16],[.26,-.19,.11],[-.32,-.32,.069],[.32,.33,.065]]){
   for(let j=0;j<5;j++)ball(paper,'#fff6f5',x+r*Math.sin(j*1.257),y+r*Math.cos(j*1.257),.041,r*.785,r*.785,.022)
   ball(paper,'#ff9c75',x,y,.07,r*.46,r*.46,.021)
  }
- return {apple,milk,cake,ballToy,paper}
+ return {apple,milk,cake,paper}
 }
 
 // Small solid toys for task, navigation and reward icons.

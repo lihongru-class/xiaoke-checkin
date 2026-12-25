@@ -5,13 +5,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  const ring=(p,c,x,y,z,a,b)=>{const o=new T.Mesh(new T.TorusGeometry(a,b,8,36),typeof c==='string'?new T.MeshStandardMaterial({color:c}):c);p.add(o);o.position.set(x,y,z);return o}
  const models={bow,hat}
  function make(id){return models[id]=new T.Group()}
- const yarn=make('yarn')
- ball(yarn,red,0,0,0,.42)
- for(let j=-2;j<=2;j++){
-  const a=ring(yarn,'#ff9780',0,j*.105,0,Math.sqrt(.42**2-(j*.105)**2),.031)
-  a.rotation.x=1.54;a.rotation.y=.3
- }
- yarn.rotation.z=-.6
+
  const duck=make('duck')
  ball(duck,gold,0,-.13,0,.49,.32,.36)
  ball(duck,gold,.15,.22,.03,.31)
@@ -20,9 +14,8 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  ball(duck,'#ffe078',-.14,-.1,.29,.29,.165,.1)
  ball(duck,gold,-.41,.02,0,.16,.09,.16).rotation.z=-.7
  const ballToy=make('ball')
- ball(ballToy,mint,0,0,0,.44)
- for(let i=0;i<3;i++)ring(ballToy,i===2?pink:ivory,0,0,0,.421,.034).rotation.y=i*1.047
- star(ballToy,0,0,.42,.15)
+ ball(ballToy,'#399bea',0,0,0,.45)
+ for(const a of [-.61,.61])ring(ballToy,'#a9dfff',0,0,0,.438,.024).rotation.y=a
  const wand=make('wand')
  box(wand,wood,0,.03,0,.095,1.24,.095)
  box(wand,teal,0,-.48,0,.16,.45,.16)
@@ -30,14 +23,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  box(ribbon,ivory,0,-.33,0,.034,.69,.034)
  for(let i=-1;i<=1;i++)ball(ribbon,[pink,gold,mint][i+1],i*.09,-.81,0,.095,.235,.056).rotation.z=i*.48
  wand.rotation.z=-.77;ribbon.rotation.z=.8
- const mouse=make('mouse')
- ball(mouse,plum,0,0,0,.47,.28,.31)
- for(const i of [-1,1]){
-  ball(mouse,pink,i*.14,.22,.11,.145,.16,.05)
-  ball(mouse,brown,i*.115,.02,.3,.035)
- }
- ball(mouse,pink,0,-.05,.36,.074)
- ring(mouse,plum,.41,.05,-.13,.23,.035)
+
  const comb=make('comb')
  box(comb,'#cb814f',0,.14,0,1.18,.23,.22,.11)
  for(let i=-4;i<=4;i++)box(comb,'#ffbf78',i*.12,-.09,0,.075,.42,.12,.035)
@@ -71,23 +57,63 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  ball(mat,ivory,0,0,0,3,.08,2.37)
  const mount=(p,o,x,y,z,k=1)=>{p.add(o);o.position.set(x,y,z);o.scale.setScalar(k);return o}
  const copy=(p,id,...args)=>mount(p,models[id].clone(),...args)
- // The front table contains only items the child owns.
- box(left,wood,0,.77,0,2.7,.27,1.6,.13)
- for(let i of [-1,1])for(let j of [-1,1])box(left,'#b5754c',i*.96,.38,j*.54,.21,.75,.2)
- const frontBall=copy(left,'yarn',-.54,1.27,.07,.86)
- const frontComb=copy(left,'comb',.56,1.18,.08,.84)
- target(left,'care')
- function pickUp(e){
+ const basket=make('basket')
+ box(basket,mint,0,.49,0,1.29,.98,1.12,.135)
+ box(basket,'#a6e4cf',0,.93,0,1.36,.17,1.17,.076)
+ box(basket,ivory,0,.57,.565,.56,.21,.058,.029)
+ box(basket,'#cb9b6a',0,.57,.6,.33,.059,.03,.015)
+ copy(right,'basket',-.72,1.74,.14)
+ copy(right,'basket',.72,.27,.14)
+ target(right,'care')
+ // Table coordinates and landing spots are separate to keep every toy reachable.
+ const slots={
+  comb:[-.55,1.42,.67,.95,-.94,-.26,-2.53,.54,3.05],
+  duck:[-.94,1.58,-.29,.89,0,.18,2.77,.68,2.51],
+  ball:[.22,1.58,-.62,.92,0,0,-1.42,.45,4.82],
+  cloth:[.72,1.43,.45,.9,0,-.31,1.2,.33,4.38],
+  wand:[1.18,1.76,-.38,.85,-.32,-.66,2.82,.13,5.33]
+ }
+ const props=Object.entries(slots).map(([key,[x,y,z,k,rx,ry,fx,fy,fz]])=>{
+  const top=copy(left,key,x,y,z,k)
+  top.rotation.x=rx;top.rotation.y=ry
+  const loose=copy(scene,key,fx,fy,fz,1)
+  loose.rotation.x=rx;loose.rotation.y=-ry
+  if(key==='wand')loose.rotation.set(-1.47,.08,-.93)
+  const shade=shadow(scene,fx,fz<4?.33:.018,fz,1.54,1.18)
+  return {key,top,loose,shade,home:loose.position.clone(),angle:loose.rotation.z}
+ })
+ function rayAt(e){
   const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster()
   ray.setFromCamera({x:(e.clientX-rect.left)*2/rect.width-1,y:1-(e.clientY-rect.top)*2/rect.height},cam)
-  const root=[frontBall,frontComb].find(o=>ray.intersectObject(o,true).length)
-  if(!root)return false
-  window.roomTap('pickup:'+(root===frontBall?'yarn':'comb'))
-  return down(e,0)
+  return ray
  }
- copy(right,'ball',-.78,.94,.77,.97);copy(right,'duck',.54,2.76,0,1)
- copy(right,'mouse',-.76,2.64,0,.96)
- target(right,'store')
+ function pickUp(e){
+  const ray=rayAt(e)
+  let selected,nearest=Infinity
+  for(const prop of props){
+   const model=prop.loose.visible?prop.loose:prop.top
+   if(!model.visible)continue
+   const hit=ray.intersectObject(model,true)[0]
+   if(hit&&hit.distance<nearest){nearest=hit.distance;selected=prop.key}
+  }
+  if(!selected){
+   // Forgive near misses on the thin comb teeth and wand string.
+   let best=18
+   const bounds=canvas.getBoundingClientRect()
+   for(const o of props){
+    const obj=o.loose.visible?o.loose:o.top
+    if(!obj.visible)continue
+    const v=obj.getWorldPosition(new T.Vector3()).project(cam)
+    const d=Math.hypot((v.x+1)*bounds.width/2+bounds.left-e.clientX,(1-v.y)*bounds.height/2+bounds.top-e.clientY)
+    if(d<best){best=d;selected=o.key}
+   }
+  }
+  if(!selected)return false
+  window.roomTap('pickup:'+selected)
+  if(!down(e,0))return false
+  grab.fresh=true
+  return true
+ }
  mount(pet,bell,0,1.14,.89);mount(head,specs,0,.04,1.48)
  mount(room,pot,-2.04,1.64,-5.31,.43)
  mount(panel,frame,3.59,4.68,-5.92,.86)
@@ -107,7 +133,10 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  box(minute,red,0,.205,.221,.062,.613,.049)
  ball(dial,gold,0,0,.27,.091)
  target(dial,'clock')
- const bottle=group(room,1.16,1.51,-4.98)
+ // Hang the bottle above the ears, clear of the cabinet on narrow screens.
+ const bottle=group(panel,1.13,3.21,-5.29)
+ box(panel,'#c68b5d',1.13,5.16,-5.32,.036,1.46,.036)
+ ring(panel,gold,1.13,4.64,-5.29,.093,.033)
  bottle.scale.setScalar(1.12)
  const glass=new T.MeshStandardMaterial({color:'#c3fafa',transparent:true,opacity:.66,depthWrite:false,roughness:.12})
  box(bottle,glass,0,.47,0,.92,1,.7,.25)
@@ -118,6 +147,9 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   const o=group(bottle,(i%3-1)*.245,.125+Math.floor(i/3)*.16,.356)
   star(o,0,0,0,.071);return o
  })
+ const charm=group(bottle,-.3,.9,.395)
+ box(charm,wood,0,0,0,.022,.27,.025)
+ star(charm,0,-.154,0,.14)
  target(bottle,'wish')
  box(bottle,ivory,-.305,.61,.358,.045,.36,.02)
  const honors=group(sides[1],0,3.62,-7.24)
@@ -138,37 +170,43 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   honors.add(badge)
  }
  target(honors,'history')
- const desk=group(sides[3],0,0,-6.41)
- for(const i of [-1,1])box(desk,wood,2.9*i,1.14,0,.34,2.29,1.42)
- box(desk,wood,0,2.3,0,7.22,.3,2.36,.14)
- box(desk,'#ffe1a5',0,2.5,0,7.34,.21,2.39,.1)
- box(desk,wood,0,3.96,-1.14,7.05,2.96,.2)
- box(desk,'#fff1cb',0,3.96,-1.02,6.72,2.65,.16)
- box(desk,wood,0,3.95,-.43,7.16,.2,1.34)
- target(desk,'care')
- const tools=['yarn','comb','cloth','ball','duck','mouse','wand'].map((id,j)=>{
-  const prop=copy(desk,id,j<4?(j-1.5)*1.58:(j-5)*1.69,j<4?3.15:4.6,j<4?.1:-.38,1.04)
-  target(prop,'pickup:'+id);return prop
- })
+
  const floor=shadow(scene,0,.33,2,1.55,1.4)
- let held=null,id='',vx=0,vy=0,grab=null,slide=null,wobble=0,drop=0,previous=0
- let coach=false,guide=0,aim=0,turn=0
+ let held=null,id='',grab=null,slide=null,wobble=0,drop=0,previous=0
+ let coach=false,guide=0,aim=0,turn=0,inventory=null
+ function arrange(){
+  if(!inventory)return
+  const {owned,places}=inventory
+  const alone=!props.some(o=>o.key!=='comb'&&owned.includes(o.key)&&!places[o.key])
+  for(const o of props){
+   const show=id!==o.key&&(o.key==='comb'||owned.includes(o.key))
+   o.top.visible=show&&!places[o.key]
+   o.shade.visible=o.loose.visible=show&&places[o.key]==='floor'
+   if(o.key==='comb'){
+    o.top.position.set(alone?0:-.55,1.42,alone?.04:.67)
+    o.top.scale.setScalar(alone?1.25:.95)
+   }
+  }
+ }
  function away(){
   if(held)held.removeFromParent()
-  frontBall.visible=frontComb.visible=true;held=null;grab=null;id='';floor.visible=false;vx=vy=0
+  held=null;grab=null;id='';floor.visible=false;aim=0
+  arrange()
  }
  away()
  function take(key){
-  away();id=key;frontBall.visible=key!=='yarn';frontComb.visible=key!=='comb';held=copy(scene,key,-1.7,1,2.5,1);held.visible=true
+  away();id=key
+  held=copy(scene,key,-1.7,1,2.5,1);held.visible=true
+  arrange()
   action('hi')
  }
  function sync(state){
   guide=state.guide
   if(guide)honors.visible=false
   else honors.visible=Object.keys(state.medals).length>0
-  for(const o of tools)o.visible=['yarn','comb',...state.owned].includes(o.userData.id)
+  inventory=state;arrange()
   for(const key of ['bow','bell','specs','hat','plant','mat','painting','lamp'])models[key].visible=state.equipped.includes(key)
-  bottle.visible=!!state.wish
+  bottle.visible=true
   const n=state.wish?Math.ceil(15*state.progress/state.wish.goal):0
   if(n>previous)drop=performance.now()
   previous=n
@@ -180,12 +218,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
    if(o.visible)o.position.copy(hooks[slot])
   }
  }
- tools.forEach((o,i)=>o.userData.id=['yarn','comb','cloth','ball','duck','mouse','wand'][i])
- const point=(e,z)=>{
-  const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster()
-  ray.setFromCamera({x:(e.clientX-rect.left)*2/rect.width-1,y:1-(e.clientY-rect.top)*2/rect.height},cam)
-  return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),-z),new T.Vector3())
- }
+ const point=(e,z)=>rayAt(e).ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),-z),new T.Vector3())
  function local(e){
   const ray=new T.Raycaster(),rect=canvas.getBoundingClientRect()
   ray.setFromCamera({x:(e.clientX-rect.left)*2/rect.width-1,y:1-(e.clientY-rect.top)*2/rect.height},cam)
@@ -212,7 +245,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   grab.speed=(p.x-grab.last.x)*1000/Math.max(16,e.timeStamp-grab.ms)
   grab.ms=e.timeStamp;grab.last=p
   if(grab.moving){
-   held.position.copy(p);vy=0
+   held.position.copy(p)
    if(id==='comb'||id==='cloth')aim=Math.hypot(p.x,p.y-3)<1.75?1:0
   }
   return true
@@ -229,13 +262,26 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
    return true
   }
   if(!grab||!held)return false
-  const p=held.position,near=Math.abs(p.x)<1.86&&p.y>.26&&p.y<5.68
-  const use=!cancel&&(!grab.moving||near)
-  vx=T.MathUtils.clamp(grab.speed,-7,7)||3
-  if(!grab.moving){p.x=-.82;p.y=2.4}
-  if(!use||!['yarn','ball','mouse','duck'].includes(id)){p.set(-1.7,1,2.5);vx=0}
+  const p=point(e,2.5),toy=props.find(o=>o.key===id)
+  const {moving,fresh,speed}=grab
   grab=null;aim=0
-  if(use){action(['cloth','comb'].includes(id)?'wash':id==='duck'?'hi':'joy');window.used(id)}
+  if(cancel){held.position.set(-1.7,1,2.5);return true}
+  if(toy&&!guide&&rayAt(e).intersectObject(right,true).some(h=>h.object.userData.click==='care')){
+   window.tidy(id);return true
+  }
+  if(fresh&&!moving)return true
+  if(toy&&!guide&&left.visible&&rayAt(e).intersectObject(left,true).some(h=>!h.object.material.transparent)){
+   window.onTable(id);return true
+  }
+  if(Math.abs(p.x)>1.94||p.y<.18||p.y>5.68){
+   held.position.set(-1.7,1,2.5);return true
+  }
+  if(toy&&!guide){
+   toy.from=moving?p.clone():new T.Vector3(-.72,2.55,2.5)
+   toy.elapsed=0;toy.speed=T.MathUtils.clamp(speed,-6,6)
+  }
+  action(['cloth','comb'].includes(id)?'wash':id==='duck'?'hi':'joy')
+  window.used(id)
   return true
  }
  for(let i=0;i<8;i++)models['medal'+i].userData.id=i
@@ -322,20 +368,25 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
    models['medal'+j].rotation.z=.25*Math.sin(elapsed*14)*Math.exp(-elapsed*3)
   }
   bell.position.copy(bow.position);bell.scale.copy(bow.scale)
+  for(const o of props){
+   if(!o.from)continue
+   const f=Math.min(1,(o.elapsed+=dt)/.83)
+   const obj=o.loose
+   obj.position.lerpVectors(o.from,o.home,1-(1-f)**2)
+   obj.position.x+=o.speed*.07*Math.sin(Math.PI*f)
+   const bounce=o.key==='ball'?1.35:.53
+   obj.position.y+=bounce*(1-f)*Math.abs(Math.sin(2.5*Math.PI*f))
+   obj.rotation.z=o.angle+(o.key==='ball'?tau*(1-f):.4*Math.sin(f*tau)*(1-f))
+   o.shade.position.x=obj.position.x;o.shade.position.z=obj.position.z
+   if(f===1)o.from=null
+  }
   if(!held||side!==0)return
   const paw=arms[held.position.x>0?1:0]
   const reach=Math.max(0,1-Math.abs(held.position.x)/2.75)
   paw.rotation.x-=reach*(1.24+.23*Math.sin(t*7))
   paw.rotation.z+=(held.position.x>0?1:-1)*reach*.44
   const p=held.position
-  if(!grab&&['yarn','ball','duck','mouse'].includes(id)){
-   vy-=14*dt;p.y+=vy*dt;p.x+=vx*dt
-   if(p.y<.76){p.y=.76;vy=Math.abs(vy)>.6?-vy*.51:0}
-   if(Math.abs(p.x)>2.63){p.x=Math.sign(p.x)*2.63;vx*=-.66}
-   vx*=Math.exp(-1.63*dt)
-   if(['yarn','ball'].includes(id))held.rotation.z-=vx*dt/.43
-   if(['mouse','duck'].includes(id))held.rotation.z=Math.sin(t*9)*Math.min(.3,Math.abs(vx)*.09)
-  }
+
   if(id==='wand'){
    const cord=held.children[2],swing=.76+.48*Math.sin(t*4.5)-(grab?.speed?T.MathUtils.clamp(grab.speed*.05,-.8,.8):0)
    cord.rotation.z+=(swing-cord.rotation.z)*(1-Math.exp(-dt*10))
