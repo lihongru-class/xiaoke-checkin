@@ -65,7 +65,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  copy(right,'basket',-.72,1.74,.14)
  copy(right,'basket',.72,.27,.14)
  target(right,'care')
- plant(sides[3],4.44,-6.27)
+
  // Table coordinates and landing spots are separate to keep every toy reachable.
  const slots={
   comb:[-.55,1.42,.67,.95,-.94,-.26,-2.53,.54,3.05],
@@ -123,7 +123,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  }
  mount(pet,bell,0,1.14,.89);mount(head,specs,0,.04,1.48)
  mount(room,pot,-2.04,1.64,-5.31,.43)
- mount(sides[3],frame,0,3.87,-7.65,1.54)
+ mount(sides[3],frame,2.05,4.42,-7.65,1.16)
  mount(room,lamp,1.94,1.58,-5.34,.82)
  mount(scene,mat,0,.242,0)
  // A wooden clock with an enamel face and two independent hands.
@@ -419,7 +419,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   }else if(Math.abs(p.x)>1.94||p.y<.18||p.y>5.68){
    held.position.set(-1.7,1,2.5);return true
   }
-  action(['cloth','comb'].includes(id)?'wash':id==='duck'?'hi':'joy')
+  action(id==='cloth'?'wipe':id==='comb'?'groom':id==='duck'?'hi':'joy')
   window.used(id,place)
   return true
  }
@@ -546,5 +546,14 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   pet.rotation.y+=turn*.19
   if(aim)head.rotation.z+=.16*Math.sin(t*9)
  }
- return {sync,layout:arrange,away,take,pickUp,animate,models,down,move,up,dial,frame,focus:x=>{coach=x},awake:()=>coach||held||guide}
+ const careProps={groom:copy(scene,'comb',0,0,0,1.14),wipe:copy(scene,'cloth',0,0,0,1.16)}
+ function grooming(a,t,m){
+  for(const [name,o] of Object.entries(careProps)){
+   o.visible=a===name&&m>.05
+   if(!o.visible)continue
+   o.position.set((a==='groom'?.89:1.13)*Math.sin(t*5),a==='groom'?3.69+.19*Math.cos(t*5):2.56+.32*Math.cos(t*5),1.87)
+   o.rotation.z=-.25*Math.sin(t*5);o.scale.setScalar(m*1.1)
+  }
+ }
+ return {grooming,sync,layout:arrange,away,take,pickUp,animate,models,down,move,up,dial,frame,focus:x=>{coach=x},awake:()=>coach||held||guide}
 }

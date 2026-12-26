@@ -140,30 +140,64 @@ for(let i=-5;i<=5;i++){
   star(garland,x,y-.44,0,.176)
  }else{
   const cloth=mesh(garland,new T.ConeGeometry(.33,.52,3),[mint,'#fc9b78','#ffe6ac'][Math.abs(i)%3],x,y-.24,.01)
-  cloth.rotation.z=PI+i*.042
+  cloth.rotation.z=Math.PI+i*.042
  }
 }
-const sill=group(panel,-1.21,1.52,-5.4)
-box(sill,'#ef9877',0,.25,0,.46,.43,.44)
-box(sill,'#ffd2a1',0,.42,0,.55,.12,.55)
-for(let i=-1;i<=1;i++)ball(sill,'#68ae75',i*.145,.56,0,.085,.2,.076).rotation.z=-i*.66
-flower(sill,0,.89,0)
-sill.scale.setScalar(.8)
-for(const side of [-1,1]){
- const rail=group(panel,side*6.68,3.85,-5.72)
- box(rail,wood,0,0,0,2.06,.15,.67)
- box(rail,ivory,0,.06,0,2.16,.1,.71)
- for(let i=-1;i<=1;i++){
-  const book=box(rail,[mint,'#ffca76','#f59b81'][i+1],i*.31,.57,0,.255,.79+.12*i,.45)
-  book.rotation.z=i===1?-.17:0
-  box(book,ivory,0,.19,.23,.22,.065,.025)
- }
+// Purchased furnishings are only visible after the child places them.
+const shelf=group(sides[3],2.05,2.2,-7.4)
+shelf.visible=false
+box(shelf,wood,0,0,0,3.58,.21,.79)
+box(shelf,ivory,0,.1,0,3.65,.12,.85)
+for(let i=-2;i<=2;i++){
+ const book=box(shelf,[mint,'#ffca76','#f59b81','#89afdb','#df9dba'][i+2],i*.46,.76,0,.385,1.13+.15*Math.cos(i*3),.58)
+ book.rotation.z=i===2?-.16:0
+ box(book,ivory,0,.22,.288,.33,.065,.025)
 }
-plant(sides[1],-4.45,-6.55)
 const hits=[]
 function target(model,code){
  model.traverse(o=>{if(o.isMesh&&o.material!==sm){o.userData.click=code;hits.push(o)}})
 }
+// Opposite the window: snack fridge and wash station, clear of the cat silhouette.
+const fridge=group(sides[2],-2.56,0,-4.89)
+fridge.scale.setScalar(1.04)
+shadow(fridge,0,.025,0,5,3)
+box(fridge,'#439d99',0,2.37,0,3.16,4.66,1.85,.34)
+for(let [y,h] of [[1.52,2.93],[3.84,1.61]]){
+ box(fridge,'#94e3cf',0,y,.91,3.14,h,.56,.22)
+ box(fridge,ivory,-1.07,y,1.26,.19,h*.49,.19,.09)
+}
+flower(fridge,.91,3.58,1.21)
+box(fridge,ivory,.21,1.78,1.22,1.46,1.4,.09,.12).rotation.z=-.13
+ball(fridge,'#f86f58',.2,1.72,1.3,.42,.39,.11)
+ball(fridge,'#65b56e',.36,2.17,1.33,.21,.106,.06).rotation.z=.53
+for(let x of [.08,.32])ball(fridge,brown,x,1.74,1.42,.041)
+star(fridge,.84,2.57,1.25,.19)
+target(fridge,'feed')
+const washstand=group(sides[2],2.6,0,-4.9)
+shadow(washstand,0,.026,0,4.3,3.4)
+for(const sign of [-1,1]){
+ box(washstand,wood,sign*1.22,.32,0,.31,.64,1.28)
+ box(washstand,ivory,sign*1.21,.92,.88,.12,.84,.15)
+}
+box(washstand,'#ee9077',0,.94,0,3.54,1.32,1.93,.4)
+box(washstand,ivory,0,1.58,0,3.72,.33,2.05,.16)
+ball(washstand,'#71cedc',0,1.73,.02,1.57,.15,.83)
+for(let i=0;i<14;i++){
+ const r=.15+.075*(i%3)
+ ball(washstand,ivory,1.32*Math.sin(i*4),1.8+.08*Math.sin(i),.54*Math.cos(i*4),r)
+}
+for(let i=0;i<4;i++){
+ const x=.62+Math.sin(i*2)*.43,y=2.19+i*.4
+ ball(washstand,'#b4eaff',x,y,0,.16+i*.035)
+ ball(washstand,ivory,x-.05,y+.065,.165+i*.03,.052)
+}
+box(washstand,ivory,0,3.97,-.72,2.53,.14,.14)
+for(let i=0;i<2;i++){
+ box(washstand,i?mint:'#ffcf72',i?.57:-.57,3.42,-.64,.93,1.28,.23)
+ box(washstand,ivory,i?.57:-.57,3.03,-.52,.92,.087,.032)
+}
+star(washstand,0,.95,.99,.35)
+target(washstand,'groom')
 // Small tear-off calendar, directly above the only toy cabinet.
 const calendar=group(panel,4.05,4.71,-5.8)
 box(calendar,'#bd7953',0,-.025,0,1.77,1.78,.14,.12)
@@ -336,6 +370,12 @@ let hat=group(head,0,1.15,0);ball(hat,'#ffc066',0,.08,0,.78,.43,.74);ball(hat,go
 import {products,symbols} from './props.js'
 const kit={T,ball,box,group,ivory,pink,mint,wood,gold,brown,star}
 const {apple,milk:milkBottle,cake,paper}=products(kit)
+const rubberDuck=group(washstand,-.42,2.14,.22)
+ball(rubberDuck,gold,0,0,0,.49,.34,.32)
+ball(rubberDuck,gold,-.2,.33,0,.31)
+ball(rubberDuck,'#f79647',-.49,.28,.11,.18,.08,.16)
+ball(rubberDuck,brown,-.3,.4,.29,.049)
+target(rubberDuck,'groom')
 const food=[apple,milkBottle,cake]
 scene.add(...food)
 let meal=-1
@@ -368,7 +408,7 @@ let bubbles=Array.from({length:24},()=>ball(scene,new T.MeshStandardMaterial({co
 const canvas=r.domElement
 import {furniture} from './playroom.js'
 const toysRoom=furniture(kit,{scene,cam,room,panel,left,right,sides,head,pet,target,shadow,flower,plant,bow,hat,canvas,action,petPart})
-export const homeState=state=>toysRoom.sync(state),playWith=toysRoom.take,putAway=toysRoom.away,companion=toysRoom.focus
+export const homeState=state=>{shelf.visible=state.equipped.includes('books');toysRoom.sync(state)},playWith=toysRoom.take,putAway=toysRoom.away,companion=toysRoom.focus
 
 let W,start=0,act=''
 let viewportWidth=0,viewportHeight=0,pixelRatio=0
@@ -443,7 +483,7 @@ function rest(t,dt,a,u){
  tail.position.y=.505+.05*lie
  eyes.forEach((e,i)=>{
   const side=i?1:-1
-  closed[i].visible=sleep>.55||a==='wash'||stretch>.7
+  closed[i].visible=sleep>.55||['wash','groom','wipe'].includes(a)||stretch>.7
   e.visible=!closed[i].visible
   e.scale.y*=1-.89*sleep
   feet[i].position.x=side*(.397+.46*sit)
@@ -509,6 +549,8 @@ if(a==='belly'){
  head.rotation.z+=m*.21*s(u*8)
  arms.forEach((o,i)=>o.rotation.z+=(i?1:-1)*m*(.78+.28*s(10*u)))
 }
+rubberDuck.rotation.z=.095*sin(t*2.4)
+toysRoom.grooming(a,u,m)
 toysRoom.animate(t,dt,roomNight,current,arms,base)
 food.forEach((o,i)=>{
  o.visible=a==='eat'&&i===meal
@@ -546,7 +588,7 @@ function stroke(e){
 let yaw=0,destination=0,drag=null
 const turn=PI/2
 import {picture} from './pictures.js'
-const roomNames=['小屋','荣誉墙','对面墙','装扮区']
+const roomNames=['小屋','荣誉墙','照顾区','装扮区']
 const roomAt=step=>((step%4)+4)%4
 let current=-1
 const fill=new T.DirectionalLight(0xfff9ed,0)

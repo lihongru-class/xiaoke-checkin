@@ -5,6 +5,8 @@ export const catalog=[
  ['bow','蝴蝶结',15],['bell','铃铛项圈',20],['hat','小草帽',35,3],['specs','圆框眼镜',40,3],
  ['plant','小盆栽',30,4],['painting','花朵挂画',40,4],['lamp','星星夜灯',60,4],['mat','云朵地毯',80,4]
 ].map(([id,name,cost,level=1],i)=>({id,name,cost,level,tab:i<3?0:i<5?1:i<9?2:3}))
+catalog.push({id:'bath',icon:'🫧',name:'泡泡浴',cost:15,level:2,tab:1},
+ {id:'books',icon:'📖',name:'彩虹书架',cost:45,level:4,tab:3})
 export const levels=[0,5,15,30,50,80,120,180,250,365]
 export const count=s=>Object.values(s.days).reduce((n,d)=>n+new Set(d.done).size,0)
 export const rank=s=>levels.filter(n=>count(s)>=n).length

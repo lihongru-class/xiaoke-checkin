@@ -56,3 +56,7 @@
 !/preview.cjs
 
 !/check-toys.cjs
+
+!/growth.js
+!/check-growth.cjs
+!/ROADMAP.md

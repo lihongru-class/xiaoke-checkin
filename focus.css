@@ -165,3 +165,27 @@ body:has(#guide:not([hidden]),#story-intro,dialog[open]) .room-turns,body[data-h
 #returnToy .figurine{width:34px;height:34px}
 #returnToy:active{transform:translate(-50%,2px) scale(.95)}
 #toast{pointer-events:none}
+
+/* Care, food and reward controls share the child's existing illustrated icons. */
+.familyBar{display:flex;gap:8px;justify-content:center;margin:12px 0;flex-wrap:wrap}
+.familyBar button,.growWallet,.pantryItem .stockBtn{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 11px;font-size:15px;background:#e0f5e9;color:#176957}
+.familyBar img.figurine{width:34px;height:34px}
+.growWallet{margin:10px auto;width:max-content;padding:5px 15px;border-radius:20px;background:#ffeec7;color:#824729}
+dialog:is([data-page=feed],[data-page=groom]){width:min(94vw,500px);background:#fff9ec}
+.pantry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;position:relative;margin:16px auto 10px;padding:16px 10px;background:linear-gradient(#c7ebe0,#e4f7ee);border:5px solid #80c5b6;border-radius:26px;box-shadow:inset 0 4px 8px #27766530,0 5px #479b89}
+.pantry.bathing{background:linear-gradient(#c6ecff,#f2f7fa);border-color:#95cce2;box-shadow:inset 0 4px 10px #3470ab22,0 5px #659eb9}
+.pantryItem{min-width:0;display:grid;gap:10px;grid-template-rows:1fr auto}
+.pantry button{padding:9px 2px;min-width:0;font-size:clamp(14px,4vw,17px);border-radius:19px;line-height:1.4;box-shadow:0 3px #b0cfc0,0 6px 10px #44998322;border:2px solid white}
+.pantry .hasFood{background:#ffefbd}
+.pantry i{height:auto;margin:0 auto 5px}
+.pantry i .figurine{display:block;width:min(17vw,86px);height:min(17vw,86px);margin:auto}
+.pantry button small{display:block;font-size:13px;font-weight:700;color:#7a593e;margin:4px auto 0}
+.pantry .stockBtn{font-size:15px;background:#fffdf7;padding:6px 0;min-height:44px}
+.pantry .stockBtn img{width:20px;height:20px}
+.careNote{font-size:14px;line-height:1.55;margin:16px 0 8px}
+dialog[data-page=shop] .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:14px;border-radius:19px;padding:4px 0}
+.tabs button img.figurine{height:30px;width:30px}
+dialog[data-page=shop] .shelves{grid-template-columns:repeat(3,minmax(0,1fr))}
+dialog[data-page=shop] .shelves button{font-size:clamp(14px,4vw,16px);min-width:0}
+@media(max-width:380px){.pantry{gap:5px;padding:9px 5px}.pantry button small{font-size:11px}.familyBar button{padding:6px;font-size:13px}}
+@media(max-height:500px){.pantry i .figurine{height:42px;width:42px}.pantry{margin:6px auto;padding:6px}.tabs button img.figurine{width:23px;height:23px}dialog[data-page=shop] .tabs button{flex-direction:row;font-size:13px}.careNote{margin-top:10px}.growWallet{margin:6px auto}}
