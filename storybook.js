@@ -39,7 +39,7 @@ export function reader({page,btn,keyBtn,glyph,iconHTML,save,getState,mode,stopVo
   line.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))failed()}
   line.onend=()=>{if(button.isConnected){button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','再听一次')}}
   button.setAttribute('aria-pressed','true')
-  button.setAttribute('aria-label','暂停朗读')
+  button.setAttribute('aria-label','停止朗读')
   speechSynthesis.speak(line)
  }
  function read(i){

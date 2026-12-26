@@ -149,7 +149,7 @@ export function buildStudy({T,ball,box,group,ivory,pink,mint,wood,gold,brown,sta
   label.rotation.x=-.43
   target(label,key);badges[key]=label
  }
- tag(fridge,'feed',3.47,1.32)
+ tag(fridge,'feed',3.09,1.4)
  tag(machine,'surprise',3.61,1.55)
  tag(bookcase,'library',1.52,.98)
  tag(tent,'tent',2.19,1.56)

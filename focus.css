@@ -209,17 +209,17 @@ dialog[data-page=shop] .shelves button{font-size:clamp(14px,4vw,16px);min-width:
 
 /* Fixed study, companions, and milestone gifts */
 .blueKitty{filter:hue-rotate(182deg) saturate(.43) brightness(.93);display:inline-block}
-.blueKitty img.figurine{display:block}
+
 .roomGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:15px 0}
 .roomGrid>*,.welcomeGift{font-size:16px;border:2px solid white;border-radius:24px;background:#f9eacb;min-width:0;overflow-wrap:anywhere;padding:9px 5px;line-height:1.5}
-.roomGrid .ready:nth-child(1),.roomGrid .chosen{background:#d8f3eb}
-.roomGrid .ready:nth-child(2){background:#ffe2d3}
-.roomGrid .ready:nth-child(4){background:#dceafc}
+.roomGrid .available:nth-child(1),.roomGrid .chosen{background:#d8f3eb}
+.roomGrid .available:nth-child(2){background:#ffe2d3}
+.roomGrid .available:nth-child(4){background:#dceafc}
 .roomGrid .chosen{border-color:#67c7b0}
 .roomGrid .waiting{background:#f4ecdb}
 .roomGrid .waiting i{filter:saturate(.7)}
-.roomGrid .waiting small,.roomGrid .ready small,.roomGrid .chosen small{background:#fffaf1;display:block;margin:3px auto;width:fit-content;padding:1px 11px;border-radius:15px;color:#835737}
-.roomGrid .ready small,.roomGrid .chosen small{color:#117960}
+.roomGrid .waiting small,.roomGrid .available small,.roomGrid .chosen small{background:#fffaf1;display:block;margin:3px auto;width:fit-content;padding:1px 11px;border-radius:15px;color:#835737}
+.roomGrid .available small,.roomGrid .chosen small{color:#117960}
 .roomGrid i img.figurine{width:clamp(48px,11dvh,75px);height:clamp(48px,11dvh,75px)}
 .roomGrid i{display:flex;align-items:center;justify-content:center}
 .roomGrid .futureFriend{background:#f6efe0;border:2px dashed #dac3a6;display:grid;justify-content:center;align-content:center;gap:6px;min-height:106px}
@@ -251,6 +251,7 @@ button.bookCover{padding:10px 10px 18px 17px;display:block;margin:17px auto 22px
 dialog[data-page=read]{width:min(94vw,780px,calc(145dvh - 345px));padding:16px 21px 20px;background:#fffaec}
 dialog[data-page=read] .line{margin-bottom:10px}
 .spread{touch-action:pan-y;overflow:hidden}
+.spread .bookArt{pointer-events:auto;touch-action:pan-y}
 .spread p{line-height:1.62;font-size:clamp(16px,min(3.8vw,2.9dvh),23px);margin:14px 0 12px}
 .readControls{display:flex;align-items:center;justify-content:center;gap:12px}
 .readControls button{display:grid;place-items:center;padding:9px;border-radius:50%;width:50px;height:50px}
@@ -266,6 +267,7 @@ dialog[data-page=bookDone] .bookArt{max-width:min(350px,47dvh);margin:16px auto}
  dialog[open][data-page=read]{display:grid;grid-template-columns:1.12fr 1fr;grid-template-rows:auto 1fr auto;align-items:center;width:min(97vw,940px);max-height:96dvh;padding:12px 14px 15px;gap:4px 15px;border-radius:22px}
  dialog[data-page=read] .line{grid-area:1/2;margin:0}
  .spread{display:contents}
+ .spread p{touch-action:pan-y}
  .spread .bookArt{grid-area:1/1/4/2;max-width:129dvh}
  .spread p{grid-area:2/2;margin:0;font-size:clamp(15px,2.35vw,21px);line-height:1.52}
  .readControls{grid-area:3/2;gap:6px}
