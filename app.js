@@ -1,9 +1,9 @@
-import {listFor,shift,initBook,remember,post,settle,reverse,active,realLimit,begin,logTime,left} from './journal.js'
+import {listFor,planned,shift,initBook,remember,post,settle,reverse,active,realLimit,begin,logTime,left} from './journal.js'
 import focusCSS from './focus.css'
 const focusStyle=document.createElement('style')
 focusStyle.textContent=focusCSS
 document.body.append(focusStyle)
-import {upgradeStarter,catalog,levels,count,rank,available,habits,badges,award,complete,purchase,extraState,hydrate} from './habits.js'
+import {upgradeStarter,catalog,levels,count,rank,available,habits,badges,award,purchase,extraState,hydrate} from './habits.js'
 import {guideTargets,playWith,homeState,companion,putAway} from './scene.js'
 import {decorate,iconHTML} from './pictures.js'
 import {art,sparks} from './design.js'
@@ -440,6 +440,12 @@ function render(){
  homeState({places:s.places,equipped:s.equipped,owned:s.owned,medals:s.medals,hooks:s.hooks,wish:s.wish,progress:progress(),guide:tutorial})
  document.body.dataset.loose=Object.values(s.places).includes('floor')?'yes':'no'
  document.body.dataset.holding=holding
+ const remaining=all.length-n
+ const untilBed=nextOccurrence(new Date(),bedtime.off)-Date.now()
+ const review=$('#review')
+ review.hidden=!!(tutorial||holding||s.timer||!remaining||!bedtime.enabled||nightMode()||untilBed>3600000)
+ review.innerHTML=glyph('calendar')+' 还有 '+remaining+' 件没记'
+
  $('#hint').textContent=holding?'拖到小猫身边，或点点小猫':s.timer?(ready()?'时间到了，点时钟吧':'我在这里陪你'):document.body.dataset.loose==='yes'?'把玩具拖回箱子吧':n===all.length&&n?'今天真棒！摸摸我吧':'摸摸我的小脑袋吧'
  save()
 }
@@ -628,9 +634,9 @@ const glyph=k=>'<svg class="sign" viewBox="0 0 24 24" fill="none" stroke="curren
 const keyBtn=(code,title,html,cls='')=>'<button type="button" data-a="'+code+'" aria-label="'+esc(title)+'" class="'+cls+'">'+html+'</button>'
 const taskIcon=t=>iconHTML(t.icon)||iconHTML('⭐')
 const pending=k=>listFor(s,k).filter(t=>!s.days[k]?.done.includes(t.id))
-let boardDate='',selection=new Set(),batch=false,parentBoard=false,attach=false,afterGate=null
+let boardDate='',selection=new Set(),parentBoard=false,afterGate=null
 function tasks(date=day(),pick=false,parent=false,link=false){
- boardDate=date;batch=pick;parentBoard=parent;attach=link;selection.clear()
+ boardDate=date;parentBoard=parent;selection.clear()
  const all=listFor(s,date),done=s.days[date]?.done||[],total=all.length,n=total-pending(date).length
  const dots=total<=12?all.map(t=>'<b class="'+(done.includes(t.id)?'lit':'')+'">'+iconHTML('⭐')+'</b>').join(''):'<progress max="'+total+'" value="'+n+'"></progress>'
  const title=link?'刚才做了什么？':pick?(parent?'补记 · '+date.slice(5):'今天我做到了'):'今日任务'
@@ -646,7 +652,7 @@ function tasks(date=day(),pick=false,parent=false,link=false){
     keyBtn('hear:'+id,'听任务 '+t.name,desc,'listen')+(finished?'<span class="seal">'+glyph('ok')+'</span>':start+keyBtn('done:'+id,'完成 '+t.name,glyph('ok'),'stamp')))+ '</div>'
  }).join('')+(!list.length?'<div class="empty">'+iconHTML(total?'medal1':'🌱')+'<p>'+(total?'全部完成啦！':'今天没有安排')+'</p></div>':'')+'</div>'+
  '<div class="boardFoot">'+(link?btn('endtime','只记时间','primary'):pick?
-  btn(parent?'dates':'tasks',glyph('back'),'back')+btn('settle',glyph('ok')+' 确认 (0)','primary'):
+  keyBtn(parent?'dates':'tasks','返回',glyph('back'),'back')+btn('settle',glyph('ok')+' 确认 (0)','primary'):
   btn('batch',glyph('calendar')+' 补卡','batch')+btn('home',iconHTML('🏠')+' 回小屋','back'))+'</div>')
  if(pick)dlg.querySelector('[data-a=settle]').disabled=true
  if(!pick&&!link)dlg.querySelector('[data-a=batch]').disabled=n===total
@@ -678,8 +684,6 @@ function grant(ids,source='quick',adult=false,k=boardDate){
 }
 function hear(t){
  if(!s.sound||!t||nightMode())return
- const audio=t.audio
- if(audio&&/^data:audio\//.test(audio)){player.src=audio;player.play().catch(()=>{});return}
  if('speechSynthesis' in window){
   stopVoice()
   const u=new SpeechSynthesisUtterance(t.name)
@@ -713,7 +717,7 @@ function tick(){
  if(!t)return
  if(ready()&&!t.rang){
   t.rang=true;logTime(s,day());render()
-  if(!dlg.open||mode==='dial')return timer()
+  if(!dlg.open||mode==='dial'||(mode==='board'&&!parentBoard&&!selection.size))return timer()
   if(mode!=='dial'&&s.sound&&!nightMode())speak('恭喜你！')
  }
  const mini=$('#miniTime')
@@ -738,10 +742,10 @@ function endtime(){
  logTime(s,day());s.timer=null;close()
 }
 function dates(k=day()){
- if(!k||k>day())k=day()
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||k>day()||k<'1900-01-01')k=day()
  boardDate=k
  const d=s.days[k],plan=listFor(s,k)
- const week=Array.from({length:7},(_,i)=>shift(k,i-6)),total=week.reduce((n,x)=>n+listFor(s,x).length,0)
+ const week=Array.from({length:7},(_,i)=>shift(k,i-6)),total=week.reduce((n,x)=>n+planned(s,x),0)
  const done=week.reduce((n,x)=>n+(s.days[x]?.done.length||0),0)
  const focus=s.book.focus.filter(x=>week.includes(x.date)).reduce((n,x)=>n+x.sec,0)
  const list=s.book.records.filter(x=>x.kind==='task'&&week.includes(x.date)&&active(s,x))
@@ -749,7 +753,7 @@ function dates(k=day()){
  const rec=s.book.records.filter(x=>week.includes(x.date)&&x.kind!=='opening')
  page('dates','成长记录','','<div class="daypick">'+btn('prev','‹')+'<input aria-label="记录日期" type=date max="'+day()+'" value="'+k+'">'+btn('next','›')+'</div>'+
  '<div class="stats"><strong>最近七天 · '+done+' / '+total+' 件</strong><p>专注 '+mmss(focus*1000)+'　直接打卡 '+(list.length-batchN)+'　补卡 '+batchN+'</p><small>入账 '+rec.reduce((a,r)=>a+Math.max(0,r.delta),0)+'　支出 '+rec.reduce((a,r)=>a+Math.max(0,-r.delta),0)+'</small></div>'+
- '<div class="week">'+week.map(x=>btn('day:'+x,x.slice(8)+'<small>'+(s.days[x]?.done.length||0)+'/'+listFor(s,x).length+'</small>',x===k?'selected':'')).join('')+'</div>'+
+ '<div class="week">'+week.map(x=>btn('day:'+x,x.slice(8)+'<small>'+(s.days[x]?.done.length||0)+'/'+planned(s,x)+'</small>',x===k?'selected':'')).join('')+'</div>'+
  '<div class="paper">'+plan.map(t=>{
  const r=s.book.records.findLast(r=>r.kind==='task'&&r.slot===t.id&&r.date===k&&active(s,r))
  return '<div>'+taskIcon(t)+esc(t.name)+'<b>'+(d?.done.includes(t.id)?'✓':'—')+'</b>'+(r?btn('undo:'+r.id,'撤销'):'')+'</div>'
@@ -882,7 +886,7 @@ case 'task':{
 case 'batch':return tasks(day(),true)
 case 'hear':return hear(listFor(s,boardDate).find(t=>t.id===i))
 case 'pick':{
- if(selection.has(i))selection.delete(i);else selection.add(i)
+ if(selection.has(i))selection.delete(i);else {selection.add(i);hear(listFor(s,boardDate).find(t=>t.id===i))}
  const b=dlg.querySelector('[data-a="pick:'+i+'"]')
  b.classList.toggle('picked',selection.has(i));b.setAttribute('aria-pressed',selection.has(i))
  const ok=dlg.querySelector('[data-a=settle]');ok.disabled=!selection.size;ok.innerHTML=glyph('ok')+' 确认 ('+selection.size+')';return
@@ -920,7 +924,7 @@ case 'money':return money(num)
 case 'undo':{
  const r=s.book.records.find(r=>r.id===num)
  if(!r||!confirm('撤销「'+r.note+'」？如涉及全勤奖励将一起退回。'))return
- if(!reverse(s,r))return alert('余额不足或该记录已撤销。')
+ if(!reverse(s,r))return alert('可用积分不足，或该记录已经撤销。')
  render();return mode==='dates'?dates(boardDate):wallet(true)
 }
 case 'dates':return dates()
@@ -1033,6 +1037,11 @@ function heartbeat(){
  const now=new Date(),at=now.toTimeString().slice(0,5)
  if(today&&s.days[day()]!==today){sessionPrompt=false;render();if(mode==='board')tasks()}
  syncNight(now);tick()
+ if(!tutorial&&s.adopted&&!s.timer&&!holding){
+  const roomTime=nextOccurrence(now,bedtime.off)-Date.now()
+  const shouldReview=bedtime.enabled&&!nightMode()&&roomTime<=3600000&&pending(day()).length>0
+  if($('#review').hidden===shouldReview)render()
+ }
  if(lastCheck===at||performance.now()<4000||!s.adopted||tutorial||focusTask||holding||s.timer||dlg.open||nightMode()||$('#story-intro'))return
  lastCheck=at
  const latest=Math.max(today.lastAlert||0,s.lastPrompt||0)

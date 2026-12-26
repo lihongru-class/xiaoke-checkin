@@ -17,6 +17,7 @@ export function initBook(s,date){
   }
  }
  remember(s,date)
+ s.book.firstPlan=structuredClone(s.book.plans[date])
  if(amount)post(s,date,0,'期初星星','opening',{amount})
  return s.book
 }
@@ -39,10 +40,14 @@ export function listFor(s,date){
  if(d?.snapshot)return d.snapshot
  const dates=Object.keys(s.book.plans).sort()
  const key=dates.filter(k=>k<=date).pop()||dates[0]
- const p=s.book.plans[key]
+ const p=date<s.book.created&&s.book.firstPlan?s.book.firstPlan:s.book.plans[key]
  const list=makeList(p.tasks,date,p.confirm)
  if(d){d.snapshot=list;d.bonusRate=p.bonus}
  return list
+}
+export function planned(s,date){
+ if(date<s.book.created&&!s.days[date]?.done.length)return 0
+ return listFor(s,date).length
 }
 export const entry=(s,k)=>s.days[k]??={done:[],alerts:[]}
 export const realLimit=s=>Math.max(0,s.coins-(s.book.settings.opening?0:s.book.opening))
@@ -78,7 +83,8 @@ export function reverse(s,r){
  const d=s.days[r.date]
  if(r.kind==='task'&&!d?.done.includes(r.slot))return false
  const bonus=r.kind==='task'&&d.bonus?s.book.records.findLast(x=>x.kind==='bonus'&&x.date===r.date&&active(s,x)):null
- if(s.coins-r.delta-(bonus?.delta||0)<0||s.coins-r.delta>2147483647)return false
+ const remaining=s.coins-r.delta-(bonus?.delta||0)
+ if(remaining<0||remaining>2147483647||!s.book.settings.opening&&remaining<s.book.opening)return false
  if(r.kind==='task'){
   d.done=d.done.filter(x=>x!==r.slot)
   if(bonus){post(s,r.date,-bonus.delta,'撤销全勤','reverse',{reverse:bonus.id});d.bonus=false}

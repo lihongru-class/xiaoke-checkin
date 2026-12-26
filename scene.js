@@ -47,7 +47,7 @@ const plank=new RoundedBoxGeometry(6,.28,1.45,1,.026)
 // One draw call for the whole wooden floor, including the edges on tall phones.
 const floorboards=new T.InstancedMesh(plank,new T.MeshStandardMaterial(),35*9)
 let plankIndex=0
-for(let i=-11;i<24;i++)for(let j=-4;j<=4;j++){
+for(let i=-8;i<27;i++)for(let j=-4;j<=4;j++){
  floorboards.setMatrixAt(plankIndex,new T.Matrix4().makeTranslation(j*6+i%2*3,-.14,i*1.45-5.4))
  floorboards.setColorAt(plankIndex++,new T.Color(['#f4c38f','#f9cf9e','#f7c897'][(i+j+15)%3]))
 }

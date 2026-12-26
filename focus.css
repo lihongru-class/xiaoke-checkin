@@ -147,3 +147,9 @@ dialog[data-page=board] .track{flex-shrink:0}
 dialog[data-page=board] .track progress{width:100%}
 dialog[data-page] .line button:focus:not(:focus-visible){outline:0}
 @media (max-width:380px){body header button{padding:6px;min-width:40px}body header{gap:4px}body header .pill{padding-inline:6px}}
+dialog .profile-form label.bedtime-toggle input{width:24px;height:24px;margin:0;flex:none;accent-color:#0d9984}
+dialog .profile-form label.bedtime-toggle{display:flex;gap:12px;align-items:center;min-height:44px;padding:6px 10px;border-radius:16px;background:#fffdf7}
+.week .selected small{color:white}
+#review{position:fixed;left:50%;transform:translateX(-50%);bottom:20dvh;z-index:3;display:flex;align-items:center;gap:7px;background:#ffda7b;white-space:nowrap}
+#review[hidden],body:has(#review:not([hidden])) #hint,body:not([data-view="0"]) #review{display:none}
+@media(max-height:500px){#review{bottom:26dvh}}
