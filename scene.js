@@ -37,6 +37,12 @@ function buildWall(parent,hasWindow=false){
  box(parent,ivory,0,.29,-5.95,wallWidth,.58,.21)
 }
 buildWall(panel,true)
+// Wall wings cover the edge on landscape phones.
+for(const side of [-1,1]){
+ box(panel,'#a2ded6',side*12.1,8.25,-6.3,8,16.5,.5)
+ box(panel,ivory,side*12.1,.29,-5.95,8,.58,.21)
+ for(let j=12;j<23;j++)box(panel,'#b4e6db',side*j*.7,8.25,-6.047,.19,16.5,.008,.003)
+}
 const plank=new RoundedBoxGeometry(6,.28,1.45,1,.026)
 // One draw call for the whole wooden floor, including the edges on tall phones.
 const floorboards=new T.InstancedMesh(plank,new T.MeshStandardMaterial(),35*9)
@@ -124,6 +130,45 @@ function plant(p,x,z){
   ball(p,i%2?'#439c81':'#82c76b',x+i*.33,1.83-Math.abs(i)*.18,z+i*.095,.355,h,.25).rotation.z=-i*.48
  }
 }
+// Small physical keepsakes frame the play space. They stay clear of the clock and window.
+const garland=group(panel,0,6.83,-5.67)
+const cordPath=new T.CatmullRomCurve3(Array.from({length:13},(_,i)=>new T.Vector3((i-6)*.92,.73*((i-6)/6)**2,0)))
+mesh(garland,new T.TubeGeometry(cordPath,36,.025,5,false),ivory,0,0,0)
+for(let i=-5;i<=5;i++){
+ const x=i*.92,y=.73*(i/6)**2
+ if(i%2===0){
+  box(garland,ivory,x,y-.16,0,.029,.32,.03)
+  star(garland,x,y-.44,0,.176)
+ }else{
+  const cloth=mesh(garland,new T.ConeGeometry(.33,.52,3),[mint,'#fc9b78','#ffe6ac'][Math.abs(i)%3],x,y-.24,.01)
+  cloth.rotation.z=PI+i*.042
+ }
+}
+const keepsake=group(panel,3.94,4.78,-5.84)
+box(keepsake,wood,0,0,0,1.48,1.56,.14)
+box(keepsake,ivory,0,0,.08,1.33,1.42,.09)
+box(keepsake,'#a9dfdf',0,0,.14,1.08,1.16,.06)
+ball(keepsake,gold,.17,.2,.19,.185,.185,.04)
+ball(keepsake,'#81bc87',-.15,-.36,.19,.38,.21,.04)
+ball(keepsake,'#58a69c',.19,-.43,.22,.33,.14,.045)
+keepsake.rotation.z=-.07
+const sill=group(panel,-1.21,1.52,-5.4)
+box(sill,'#ef9877',0,.25,0,.46,.43,.44)
+box(sill,'#ffd2a1',0,.42,0,.55,.12,.55)
+for(let i=-1;i<=1;i++)ball(sill,'#68ae75',i*.145,.56,0,.085,.2,.076).rotation.z=-i*.66
+flower(sill,0,.89,0)
+sill.scale.setScalar(.8)
+for(const side of [-1,1]){
+ const rail=group(panel,side*6.53,3.85,-5.72)
+ box(rail,wood,0,0,0,2.06,.15,.67)
+ box(rail,ivory,0,.06,0,2.16,.1,.71)
+ for(let i=-1;i<=1;i++){
+  const book=box(rail,[mint,'#ffca76','#f59b81'][i+1],i*.31,.57,0,.255,.79+.12*i,.45)
+  book.rotation.z=i===1?-.17:0
+  box(book,ivory,0,.19,.23,.22,.065,.025)
+ }
+}
+plant(sides[1],-4.45,-6.55)
 const hits=[]
 function target(model,code){
  model.traverse(o=>{if(o.isMesh&&o.material!==sm){o.userData.click=code;hits.push(o)}})
@@ -344,7 +389,7 @@ let bubbles=Array.from({length:24},()=>ball(scene,new T.MeshStandardMaterial({co
 const canvas=r.domElement
 import {furniture} from './playroom.js'
 const toysRoom=furniture(kit,{scene,cam,room,panel,left,right,sides,head,pet,target,shadow,flower,plant,bow,hat,canvas,action})
-export const homeState=toysRoom.sync,playWith=toysRoom.take,putAway=toysRoom.away,companion=toysRoom.focus
+export const homeState=state=>{keepsake.visible=!state.equipped.includes('painting');toysRoom.sync(state)},playWith=toysRoom.take,putAway=toysRoom.away,companion=toysRoom.focus
 
 let W,start=0,act=''
 let viewportWidth=0,viewportHeight=0,pixelRatio=0
@@ -365,7 +410,9 @@ function resize(){
  right.position.x=-left.position.x
  left.scale.set(furnitureScale*.94,furnitureScale,furnitureScale)
  right.scale.copy(left.scale)
- toysRoom.dial.position.y=toysRoom.frame.position.y=Math.min(4.62,heightInRoom*.37-1)
+ toysRoom.dial.position.y=toysRoom.frame.position.y=4.57
+ garland.visible=heightInRoom>13.7
+ keepsake.position.x=Math.min(4.52,W*.374)
  toysRoom.dial.position.x=-Math.min(4.55,W*.394)
  toysRoom.dial.scale.setScalar(Math.min(1.16,W/10.8))
  toysRoom.frame.scale.setScalar(Math.min(.86,W/12.6))
@@ -534,7 +581,7 @@ function orbit(dt){
  const near=Math.round(yaw/turn)
  const idx=(near%4+4)%4
  const focus=smooth(1-Math.cos(yaw),0,.95)
- const height=2.32+2.32*focus
+ const height=(viewportHeight>viewportWidth*1.48?2.15:2.62)+(viewportHeight>viewportWidth*1.48?2.49:2.02)*focus
  const elevation=.30+.24*focus
  const cx=0,cz=0
  cam.position.set(cx+42*Math.sin(yaw),height+42*elevation,cz+42*Math.cos(yaw))

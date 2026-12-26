@@ -16,7 +16,7 @@ const demo=location.hash==='#demo'||location.protocol==='file:'||location.hostna
 const cloud=!demo&&CLOUDBASE_ENV_ID&&CLOUDBASE_PUBLISHABLE_KEY?cloudbase.init({persistence:'local',env:CLOUDBASE_ENV_ID,region:CLOUDBASE_REGION,accessKey:CLOUDBASE_PUBLISHABLE_KEY}):null
 const auth=cloud?cloud.auth:null
 const rdb=cloud?cloud.rdb():null
-const LEGACY_KEY=demo?'focus.empty':'xiaoke.1',GUEST_KEY=demo?'xiaoke.focus.demo':'xiaoke.guest',ACCOUNT_KEY_PREFIX='xiaoke.account.',PENDING_KEY_PREFIX='xiaoke.pending.'
+const LEGACY_KEY=demo?'focus.empty':'xiaoke.1',GUEST_KEY=demo?(location.search==='?qa'?'xiaoke.focus.qa':'xiaoke.focus.demo'):'xiaoke.guest',ACCOUNT_KEY_PREFIX='xiaoke.account.',PENDING_KEY_PREFIX='xiaoke.pending.'
 const $=q=>document.querySelector(q),dlg=$('dialog'),day=()=>new Date().toLocaleDateString('sv-SE')
 function defaultState(){
  return {coins:35,tickets:0,items:[0,0,0,0,0,0],xp:0,sound:true,days:{},tasks:habits(),places:{},owned:[],equipped:[],medals:{},hooks:[],confirm:[],guide:false,bedtime:{enabled:true,on:'07:00',off:'20:30'}}
@@ -44,6 +44,7 @@ let s=loadStored(GUEST_KEY)
 if(demo&&!s.adopted)Object.assign(s,{guide:true,adopted:true,profile:{childName:'小可',petName:'小橘'}})
 let today,mode='',voice='',timeout
 let user=null,authAvailable=Boolean(cloud&&auth),authChecked=false,authReady=false
+let walletRevision=null
 let syncTimer=0,syncPending=false,syncing=false,lastSyncAt=0,lastSyncError='',lastCloud=null
 let authInFlight=null,pendingVerifyOtp=null,pendingEmail=''
 let tutorial=0,section=0,holding='',focusTask=false
@@ -141,7 +142,7 @@ const TABLES={profile:'player_profiles',wallet:'player_wallets',tasks:'player_ta
 function rowsFromState(state,uid){
  return {
   profile:{user_id:uid,pet_name:state.profile?.petName||'',child_name:state.profile?.childName||'',age:Number.isInteger(state.profile?.age)?state.profile.age:null,adopted:!!state.adopted,hat:!!state.hat,rose:!!state.rose},
-  wallet:{user_id:uid,coins:Number(state.coins)||0,tickets:Number(state.tickets)||0,xp:Number(state.xp)||0,items:[...state.items.slice(0,6).map(Number),extraState(state)]},
+  wallet:{user_id:uid,coins:Number(state.coins)||0,tickets:Number(state.tickets)||0,xp:Number(state.xp)||0,items:[...state.items.slice(0,6).map(Number),{...extraState(state),snapshot:{tasks:state.tasks,days:state.days}}]},
   tasks:(state.tasks||[]).map((t,i)=>({user_id:uid,task_id:t.id,position:i,name:t.name,icon:t.icon,min:Number(t.min),pay:Number(t.pay),time:t.time||''})),
   days:Object.entries(state.days||{}).map(([date,d])=>({user_id:uid,day:date,done:[...new Set(d.done||[])].sort((a,b)=>a-b),alerts:[...new Set(d.alerts||[])].sort((a,b)=>a-b),wash:!!d.wash,brush:!!d.brush})).sort((a,b)=>a.day.localeCompare(b.day)),
  }
@@ -160,7 +161,9 @@ function cloudStateFromRows(profileRow,walletRow,taskRows,dayRows){
  }
  if(taskRows.length)state.tasks=[...taskRows].sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0)).map(t=>({id:Number(t.task_id),name:t.name,icon:t.icon,min:Number(t.min),pay:Number(t.pay),time:t.time||''}))
  for(const row of dayRows){const d={done:(row.done||[]).map(Number),alerts:(row.alerts||[]).map(Number)};if(row.wash)d.wash=true;if(row.brush)d.brush=true;state.days[row.day]=d}
- return hydrate(state,walletRow?.items?.[6])
+ const extra=walletRow?.items?.[6]
+ if(extra?.snapshot){state.tasks=extra.snapshot.tasks;state.days=extra.snapshot.days}
+ return hydrate(state,extra)
 }
 async function fetchCloudState(uid){
  const results=await Promise.all([
@@ -170,6 +173,7 @@ async function fetchCloudState(uid){
   rdb.from(TABLES.days).select('*').eq('user_id',uid),
  ])
  for(const result of results)if(result.error)throw result.error
+ walletRevision=results[1].data?.[0]?.updated_at||null
  return cloudStateFromRows(results[0].data?.[0]||null,results[1].data?.[0]||null,results[2].data||[],results[3].data||[])
 }
 function mergeDays(a={},b={}){
@@ -188,6 +192,22 @@ function mergeProgress(localState,cloudState){
  const local=normalizeState(localState)
  if(!cloudState)return local
  const merged=normalizeState(local)
+ if(cloudState.book){
+  // Never apply a maximum to two different spending histories.
+  const combined=structuredClone(cloudState)
+  for(const [date,d] of Object.entries(local.days)){
+   const ids=d.done.filter(id=>!combined.days[date]?.done.includes(id))
+   if(!ids.length)continue
+   const target=combined.days[date]??={done:[],alerts:[]}
+   listFor(combined,date)
+   for(const id of ids)if(!target.snapshot.some(x=>x.id===id)){
+    const t=d.snapshot?.find(x=>x.id===id)
+    if(t)target.snapshot.push(t)
+   }
+   settle(combined,date,ids,'batch',true)
+  }
+  return combined
+ }
  merged.adopted=!!(cloudState.adopted||local.adopted)
  merged.hat=!!(cloudState.hat||local.hat)
  merged.rose=!!(cloudState.rose||local.rose)
@@ -209,24 +229,36 @@ function mergeProgress(localState,cloudState){
  return merged
 }
 function hasProgress(state){
- return Boolean(state?.owned?.length||state?.xp>0||state?.hat||state?.rose||Number(state?.tickets)>1||Object.values(state?.days||{}).some(d=>(d.done||[]).length||d.wash||d.brush))
+ return Boolean(state?.book?.records?.length>1||state?.book?.focus?.length||state?.owned?.length||state?.xp>0||state?.hat||state?.rose||Number(state?.tickets)>1||Object.values(state?.days||{}).some(d=>(d.done||[]).length||d.wash||d.brush))
 }
 async function pushCloudRows(uid,rows,baseline){
- const now=new Date().toISOString(),base=baseline||EMPTY_CLOUD
+ const now=new Date(Math.max(Date.now(),(Date.parse(walletRevision)||0)+1)).toISOString(),base=baseline||EMPTY_CLOUD
  const changed=(a,b)=>JSON.stringify(a)!==JSON.stringify(b)
+ if(changed(rows.wallet,base.wallet)){
+  const table=rdb.from(TABLES.wallet)
+  const next={...rows.wallet,updated_at:now}
+  if(walletRevision){
+   const result=await table.update(next).eq('user_id',uid).eq('updated_at',walletRevision).select('updated_at')
+   if(result.error)throw result.error
+   if(!result.data?.length)throw Error('其他设备已更新。请刷新，待上传的记录会在本机保留备份。')
+  }else{
+   const result=await table.insert([next])
+   if(result.error)throw result.error
+  }
+  walletRevision=now
+  localStorage.setItem('xiaoke.revision.'+uid,now)
+ }
  if(changed(rows.profile,base.profile)){
   const result=await rdb.from(TABLES.profile).upsert({...rows.profile,updated_at:now},{onConflict:'user_id'})
   if(result.error)throw result.error
  }
- if(changed(rows.wallet,base.wallet)){
-  const result=await rdb.from(TABLES.wallet).upsert({...rows.wallet,updated_at:now},{onConflict:'user_id'})
-  if(result.error)throw result.error
- }
  if(changed(rows.tasks,base.tasks)){
-  const removed=await rdb.from(TABLES.tasks).delete().eq('user_id',uid)
-  if(removed.error)throw removed.error
+  for(const old of base.tasks)if(!rows.tasks.some(t=>t.task_id===old.task_id)){
+   const removed=await rdb.from(TABLES.tasks).delete().eq('user_id',uid).eq('task_id',old.task_id)
+   if(removed.error)throw removed.error
+  }
   if(rows.tasks.length){
-   const inserted=await rdb.from(TABLES.tasks).insert(rows.tasks.map(row=>({...row,updated_at:now})))
+   const inserted=await rdb.from(TABLES.tasks).upsert(rows.tasks.map(row=>({...row,updated_at:now})),{onConflict:'user_id,task_id'})
    if(inserted.error)throw inserted.error
   }
  }
@@ -260,13 +292,13 @@ async function flushSync(force=false){
   do{
    syncPending=false
    const uid=user.id
-   const rows=rowsFromState(s,uid)
+   const rows=structuredClone(rowsFromState(s,uid))
    if(force||!lastCloud||JSON.stringify(rows)!==JSON.stringify(lastCloud))await pushCloudRows(uid,rows,force?EMPTY_CLOUD:lastCloud)
-   if(user?.id===uid){lastCloud=rows;lastSyncAt=Date.now();lastSyncError='';localStorage.removeItem(PENDING_KEY_PREFIX+uid)}
+   if(user?.id===uid){lastCloud=rows;lastSyncAt=Date.now();lastSyncError='';if(!syncPending)localStorage.removeItem(PENDING_KEY_PREFIX+uid)}
    force=false
   }while(syncPending&&user&&authReady)
  }catch(error){
-  if(user)lastSyncError=authErrorMessage(error)
+  if(user){lastSyncError=authErrorMessage(error);toast('进度已保存到本机，请检查账号同步','')}
   syncPending=false
  }finally{
   syncing=false
@@ -288,16 +320,24 @@ async function enterAccount(nextUser){
  const cachedState=cached?loadStored(accountKey):null
  const pending=localStorage.getItem(PENDING_KEY_PREFIX+uid)==='1'
  const hadLocal=Boolean(guestState&&hasProgress(guestState))
- let cloudState=null,readError=null
+ let cloudState=null,readError=null,conflict=false
  try{cloudState=await fetchCloudState(uid)}catch(error){readError=error}
+ const baseline=cloudState?structuredClone(rowsFromState(cloudState,uid)):EMPTY_CLOUD
  if(readError)s=cachedState||guestState||defaultState()
  else if(cloudState){
   s=cloudState
-  if(pending&&cachedState)s=mergeProgress(cachedState,s)
-  if(hadLocal)s=mergeProgress(guestState,s)
+  if(pending&&cachedState){
+   const rev=localStorage.getItem('xiaoke.revision.'+uid)
+   if(rev===walletRevision)s=cachedState
+   else{
+    conflict=true
+    localStorage.setItem('xiaoke.conflict.'+uid,cached)
+   }
+  }
+  if(hadLocal){localStorage.setItem('xiaoke.guest.backup.'+uid,guest);s=mergeProgress(guestState,s)}
  }else if(pending&&cachedState){
   s=cachedState
-  if(hadLocal)s=mergeProgress(guestState,s)
+  if(hadLocal){localStorage.setItem('xiaoke.guest.backup.'+uid,guest);s=mergeProgress(guestState,s)}
  }else s=guestState||cachedState||defaultState()
  bedtime=s.bedtime??={enabled:true,off:'20:30',on:'07:00'}
  if(!s.wish&&cachedState?.wish)s.wish=cachedState.wish
@@ -312,9 +352,13 @@ async function enterAccount(nextUser){
  if(!readError){localStorage.removeItem(GUEST_KEY+'.wish');localStorage.removeItem(GUEST_KEY);localStorage.removeItem(LEGACY_KEY)}
  lastCloud=null;lastSyncAt=0;lastSyncError=readError?authErrorMessage(readError):''
  if(readError){authReady=false;showSyncStatus();return {ok:false,hadCloud:false,hadLocal,error:lastSyncError}}
- authReady=true
- localStorage.setItem(PENDING_KEY_PREFIX+uid,'1')
- await flushSync(true)
+ authReady=true;lastCloud=baseline
+ if(walletRevision)localStorage.setItem('xiaoke.revision.'+uid,walletRevision)
+ if(conflict)alert('另一台设备已更新。当前读取云端版本，未同步的旧记录已单独保存在这台设备，可在账号页面下载。')
+ if(JSON.stringify(rowsFromState(s,uid))!==JSON.stringify(baseline)){
+  localStorage.setItem(PENDING_KEY_PREFIX+uid,'1')
+  syncPending=true;await flushSync()
+ }else{lastSyncAt=Date.now();localStorage.removeItem(PENDING_KEY_PREFIX+uid)}
  return {ok:!lastSyncError,hadCloud:Boolean(cloudState),hadLocal,error:lastSyncError}
 }
 async function requestEmailCode(email,shouldCreateUser=true){
@@ -595,8 +639,8 @@ function tasks(date=day(),pick=false,parent=false,link=false){
  (parent&&date<s.book.created?'<small>早期未记录的安排，按最早的模板补记</small>':'')+
  '<div class="todoList">'+list.map((t,j)=>{
   const id=t.id,finished=done.includes(id),name=esc(t.name),busy=s.timer?.id===id
-  const desc='<span class="bubble">'+taskIcon(t)+'</span><span class="label">'+name+'<small>'+(finished?'完成啦':stars(t.pay)+(t.adult?' · 家长确认':''))+'</small></span>'
-  const start=busy||t.min?keyBtn('focus:'+id,'计时 '+t.name,glyph('clock')+'<small>'+(busy?'继续':t.min+'′')+'</small>','watch'):''
+  const desc='<span class="bubble">'+taskIcon(t)+(!pick&&!link?glyph('speaker'):'')+'</span><span class="label">'+name+'<small>'+(finished?'完成啦':stars(t.pay)+(t.adult?' · 🔒':''))+'</small></span>'
+  const start=busy||t.min&&!s.timer?keyBtn('focus:'+id,'计时 '+t.name,glyph('clock')+'<small>'+(busy?'继续':t.min+'′')+'</small>','watch'):''
   return '<div class="todo '+(finished?'stamped':'')+'">'+(pick||link?
     keyBtn((link?'link:':'pick:')+id,t.name,desc+'<i>'+glyph('ok')+'</i>','choose'):
     keyBtn('hear:'+id,'听任务 '+t.name,desc,'listen')+(finished?'<span class="seal">'+glyph('ok')+'</span>':start+keyBtn('done:'+id,'完成 '+t.name,glyph('ok'),'stamp')))+ '</div>'
@@ -633,7 +677,7 @@ function grant(ids,source='quick',adult=false,k=boardDate){
  if(!nightMode()&&!matchMedia('(prefers-reduced-motion:reduce)').matches)sparks(dlg)
 }
 function hear(t){
- if(!s.sound||!t)return
+ if(!s.sound||!t||nightMode())return
  const audio=t.audio
  if(audio&&/^data:audio\//.test(audio)){player.src=audio;player.play().catch(()=>{});return}
  if('speechSynthesis' in window){
@@ -641,8 +685,8 @@ function hear(t){
   const u=new SpeechSynthesisUtterance(t.name)
   u.lang='zh-CN';u.rate=.83
   const v=speechSynthesis.getVoices().find(v=>v.localService&&/^zh[-_]CN/i.test(v.lang))
-  if(v)u.voice=v
-  speechSynthesis.speak(u)
+  if(v){u.voice=v;speechSynthesis.speak(u)}
+  else speak('今天想先做什么呀？点一下图片吧。')
  }
 }
 const ready=()=>!!s.timer&&!left(s.timer)
@@ -659,7 +703,7 @@ function timer(){
  if(ended){logTime(s,day());t.rang=true}
  const can=linked&&pending(t.date).some(x=>x.id===t.id)
  const finish=can?btn('timed',glyph('ok')+' 我完成了','primary'):!linked&&pending(day()).length?btn('connect',glyph('check')+' 关联任务','primary'):''
- page('dial',ended?'时间到啦！':esc(t.name),ended?'的时间啦！':t.pause?'歇一会儿吧。想继续，就点小三角。':'',
+ page('dial',ended?'时间到啦！':esc(t.name),ended?'恭喜你！':t.pause?'歇一会儿吧。想继续，就点小三角。':'',
  '<div class="focusLayout"><div class="face '+(t.pause?'rest':'')+'"><div>'+iconHTML('cat')+'<strong id="tick"></strong><small>'+(ended?'真棒！':t.pause?'休息一下':'专注中')+'</small></div></div>'+
  '<div class="dialTools">'+(!ended?'<div class="minutes">'+[2,5,10,15,20].map(n=>btn('minutes:'+n,n+'′',t.min===n?'selected':'')).join('')+btn('custom','＋')+'</div><div id="adjust"></div><div class="row">'+keyBtn('pause',t.pause?'继续':'暂停',glyph(t.pause?'play':'pause'),'primary big')+keyBtn('stop','结束专注',glyph('stop'),'big')+'</div>':finish+btn('endtime',glyph('ok')+' 只记时间','endOnly'))+'</div></div>')
  render();tick()
@@ -668,9 +712,9 @@ function tick(){
  const t=s.timer
  if(!t)return
  if(ready()&&!t.rang){
-  t.rang=true;logTime(s,day());save()
+  t.rang=true;logTime(s,day());render()
   if(!dlg.open||mode==='dial')return timer()
-  if(mode!=='dial'&&s.sound&&!nightMode())speak('的时间啦！')
+  if(mode!=='dial'&&s.sound&&!nightMode())speak('恭喜你！')
  }
  const mini=$('#miniTime')
  if(mini)mini.textContent=ready()?'✓':mmss(left(t))
@@ -753,7 +797,7 @@ function editor(i){
 }
 function manage(){
  const main=[['dates','成长记录与补卡','calendar'],['ledger','积分与现实奖励','gift'],['settings','首页与积分规则','check'],['bedtime','起床与睡觉','clock']]
- page('manage','家长中心','家长设置','<div class="parentGrid">'+main.map(([a,n,g])=>btn(a,glyph(g)+n)).join('')+'</div><h3>我的任务</h3><div class="paper">'+s.tasks.map((t,i)=>'<div>'+btn('edit:'+i,taskIcon(t)+esc(t.name)+'<small>'+t.pay+' 星 · 每天 '+(t.times||1)+' 次</small>')+(i?keyBtn('up:'+i,'上移','↑'):'')+(i<s.tasks.length-1?keyBtn('down:'+i,'下移','↓'):'')+'</div>').join('')+'</div>'+btn('edit:'+s.tasks.length,'＋ 新任务','primary')+'<div class="row">'+btn('wishEdit','许愿瓶')+btn('profile','资料')+btn('guide','重温引导')+btn('account',user?esc(user.email):'登录 / 注册')+'</div><small>提醒需要页面保持打开。'+(user?'已登录':'当前进度保存在此浏览器')+'</small>')
+ page('manage','家长中心','家长设置','<div class="parentGrid">'+main.map(([a,n,g])=>btn(a,glyph(g)+n)).join('')+'</div><h3>我的任务</h3><div class="paper">'+s.tasks.map((t,i)=>'<div>'+btn('edit:'+i,taskIcon(t)+esc(t.name)+'<small>'+t.pay+' 星 · 每天 '+(t.times||1)+' 次</small>')+(i?keyBtn('up:'+i,'上移','↑'):'')+(i<s.tasks.length-1?keyBtn('down:'+i,'下移','↓'):'')+'</div>').join('')+'</div>'+btn('edit:'+s.tasks.length,'＋ 新任务','primary')+'<div class="row">'+btn('wishEdit','许愿瓶')+btn('profile','资料')+btn('guide','重温引导')+btn('account',demo?'本机试玩':user?esc(user.email):'登录 / 注册')+'</div><small>提醒需要页面保持打开。'+(user?'已登录':'当前进度保存在此浏览器')+'</small>')
 }
 function toyBox(){
  const body=catalog.map((c,i)=>{
@@ -827,7 +871,14 @@ case 'wishNew':if(!s.wish||s.wish.fulfilled)wishEdit(true);break
 case 'wishEdit':wishEdit();break
 case 'grant':if(s.wish&&progress()===s.wish.goal){s.wish.fulfilled=true;award(s,day());wishPage()}break
 case 'tasks':return tasks()
-case 'task':return tasks()
+case 'task':{
+ const chosen=listFor(s,day())[i]
+ if(chosen&&!today.done.includes(chosen.id)){
+  boardDate=day()
+  return grant([chosen.id])
+ }
+ return tasks()
+}
 case 'batch':return tasks(day(),true)
 case 'hear':return hear(listFor(s,boardDate).find(t=>t.id===i))
 case 'pick':{
@@ -915,7 +966,11 @@ case 'parent':return gate(manage)
 case 'account':accountPage();break
 case 'directLogin':pendingVerifyOtp=null;pendingEmail='';loginPage('',true);break
 case 'login':pendingVerifyOtp=null;pendingEmail='';loginPage();break
-case 'syncNow':syncPending=true;flushSync();break
+case 'syncNow':if(!authReady)return location.reload();syncPending=true;flushSync();break
+case 'backup':{
+ const url=URL.createObjectURL(new Blob([localStorage.getItem('xiaoke.conflict.'+user.id)],{type:'application/json'}))
+ const a=document.createElement('a');a.href=url;a.download='小可未同步记录.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return
+}
 case 'logout':logoutAccount();break
 case 'manage':render();return manage()
 case 'edit':
@@ -1254,6 +1309,7 @@ function loginPage(notice='',direct=false){
      showStory(true)
     }else if(s.timer)timer()
     else if(!s.guide)guide(1)
+    else if(s.book.settings.home==='board')tasks()
     else action('hi')
     if(lastSyncError)toast('云端同步失败：'+lastSyncError)
    }:null)}
@@ -1278,6 +1334,7 @@ function accountPage(){
   initAuth().then(()=>{if(mode==='account')accountPage()})
   return
  }
+ if(demo)return page('account','体验版存档','','<p>本次试玩仅保存在当前浏览器，不会修改正式账号。</p>'+btn('manage','返回家长中心'))
  if(!authAvailable&&!user)return authUnavailable()
  if(!user)return loginPage()
  page('account','账号与存档','已登录，进度会自动保存到账号里。',`
@@ -1285,6 +1342,7 @@ function accountPage(){
  <p class="auth-status" id="auth-status"></p>
  <p>换一台设备时，用同一个邮箱登录就能继续。</p>
  <p>${btn('syncNow','立即同步进度')}</p>
+ ${localStorage.getItem('xiaoke.conflict.'+user.id)?btn('backup','下载未同步记录'):''}
  <p>${btn('logout','退出登录')}</p>
  <p>${btn('manage','返回家长设置')}</p>`)
  showSyncStatus()

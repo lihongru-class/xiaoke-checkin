@@ -155,11 +155,19 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  const honors=group(sides[1],0,3.62,-7.24)
  box(honors,wood,0,0,0,7.21,4.52,.28,.14)
  box(honors,'#ffe6b4',0,0,.16,6.91,4.19,.14)
+ box(honors,wood,0,-2.26,.27,7.58,.15,.64)
+ const plate=group(honors,0,2.21,.15)
+ box(plate,ivory,0,0,0,2.65,.78,.18,.16)
+ for(let j=-1;j<=1;j++)star(plate,j*.68,0,.15,j?.17:.26)
  const hooks=[]
  for(let i=0;i<8;i++){
   const x=(i%4-1.5)*1.62,y=1.36-Math.floor(i/4)*1.85
   hooks.push(new T.Vector3(x,y,.36))
   ball(honors,wood,x,y,.26,.108)
+  ball(honors,'#f5cd97',x,y-.84,.259,.58,.58,.012)
+  ball(honors,'#ffe0af',x,y-.84,.28,.51,.51,.011)
+  ball(honors,'#edc18f',x,y-.98,.3,.19,.12,.01)
+  for(let j=-1;j<=1;j++)ball(honors,'#edc18f',x+j*.176,y-.735-.08*Math.abs(j),.3,.072,.093,.01)
   const badge=make('medal'+i)
   for(let j of [-1,1])box(badge,[teal,pink,blue,plum,red,mint,'#bc6580','#7585bf'][i],j*.13,-.3,0,.26,.74,.09).rotation.z=j*.48
   ball(badge,gold,0,-.85,.04,.49,.49,.13)
@@ -202,8 +210,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  }
  function sync(state){
   guide=state.guide
-  if(guide)honors.visible=false
-  else honors.visible=Object.keys(state.medals).length>0
+  honors.visible=!guide
   inventory=state;arrange()
   for(const key of ['bow','bell','specs','hat','plant','mat','painting','lamp'])models[key].visible=state.equipped.includes(key)
   bottle.visible=true
