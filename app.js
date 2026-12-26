@@ -39,7 +39,7 @@ function normalizeState(raw){
 function loadStored(sk){
  try{return normalizeState(JSON.parse(localStorage.getItem(sk)||'null'))}catch{return defaultState()}
 }
-if(!localStorage.getItem(GUEST_KEY)&&localStorage.getItem(LEGACY_KEY)){
+if(!tour&&!localStorage.getItem(GUEST_KEY)&&localStorage.getItem(LEGACY_KEY)){
  localStorage.setItem(GUEST_KEY,localStorage.getItem(LEGACY_KEY))
  localStorage.removeItem(LEGACY_KEY)
 }
@@ -1000,20 +1000,22 @@ case 'store':shop(0);break
 case 'care':toyBox();break
 case 'tab':shop(i);break
 case 'buy':{
+ const back=mode==='groom'?'groom':'tab:'+section
  const c=catalog[i],locked=rank(s)<c.level,can=!locked&&s.coins>=c.cost
- page(a,c.name,'','<div class=prize>'+iconHTML(c.icon||c.id)+'</div><p>'+(locked?'再完成 '+(levels[c.level-1]-count(s))+' 件事解锁':can?'用 '+stars(c.cost)+' 换回家吗？':'还差 '+stars(c.cost-s.coins))+'</p>'+btn('tab:'+section,'再看看')+' '+(can?btn('pay:'+i,'换回家','primary'):btn('tasks','去做任务','primary')))
+ page(a,c.name,'','<div class=prize>'+iconHTML(c.icon||c.id)+'</div><p>'+(locked?'再完成 '+(levels[c.level-1]-count(s))+' 件事解锁':can?'用 '+stars(c.cost)+' 换回家吗？':'还差 '+stars(c.cost-s.coins))+'</p>'+btn(back,'再看看')+' '+(can?btn('pay:'+i,'换回家','primary'):btn('tasks','去做任务','primary')))
  break}
 case 'pay':
  if(!purchase(s,catalog[i]))return
  s.coins+=catalog[i].cost;post(s,day(),-catalog[i].cost,catalog[i].name,'shop')
  award(s,day())
- page('pay','收到啦！','要现在用吗？','<div class=prize>'+iconHTML(catalog[i].id)+'</div>'+btn('close',catalog[i].id==='bath'?'收好':catalog[i].tab<2?'放到桌上':'收好')+' '+btn('use:'+i,'现在用','primary'));break
+ page('pay','收到啦！','要现在用吗？','<div class=prize>'+iconHTML(catalog[i].icon||catalog[i].id)+'</div>'+btn('close',catalog[i].id==='bath'?'收好':catalog[i].tab<2?'放到桌上':'收好')+' '+btn('use:'+i,'现在用','primary'));break
 case 'use':{
  const c=catalog[i]
  if(!c||!available(s,c.id))return
  if(c.id==='bath')return careNow(2,false)
  finishPlay();close();if(!fromRoom)goRoom(0)
  if(s.equipped.includes(c.id)){
+  if(['books','painting'].includes(c.id))goRoom(3)
   s.equipped=s.equipped.filter(x=>x!==c.id)
   if(c.id==='hat')s.hat=false
  }else if(c.tab===3){window.used(c.id);if(['books','painting'].includes(c.id))goRoom(3)}
