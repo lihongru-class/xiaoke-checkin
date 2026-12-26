@@ -150,7 +150,7 @@ for(let i=-1;i<=1;i++)ball(sill,'#68ae75',i*.145,.56,0,.085,.2,.076).rotation.z=
 flower(sill,0,.89,0)
 sill.scale.setScalar(.8)
 for(const side of [-1,1]){
- const rail=group(panel,side*6.53,3.85,-5.72)
+ const rail=group(panel,side*6.68,3.85,-5.72)
  box(rail,wood,0,0,0,2.06,.15,.67)
  box(rail,ivory,0,.06,0,2.16,.1,.71)
  for(let i=-1;i<=1;i++){
@@ -180,7 +180,8 @@ page.width=384;page.height=288
 const calendarInk=page.getContext('2d'),paperMap=new T.CanvasTexture(page)
 paperMap.colorSpace=T.SRGBColorSpace
 mesh(calendar,new T.PlaneGeometry(1.54,1.12),new T.MeshBasicMaterial({map:paperMap,transparent:true}),0,-.213,.193)
-const tick=group(calendar,.626,-.53,.23)
+const tick=group(calendar,.685,-.585,.23)
+tick.scale.setScalar(.87)
 ball(tick,ivory,0,0,0,.39,.39,.065)
 const disc=ball(tick,'#159779',0,0,.054,.339,.339,.055)
 box(tick,ivory,-.105,-.042,.111,.112,.255,.045,.042).rotation.z=.78
@@ -197,7 +198,7 @@ export function updateRoom(tasks,completed){
  calendarInk.clearRect(0,0,page.width,page.height)
  calendarInk.fillStyle='#603626';calendarInk.font='900 212px Nunito, system-ui, sans-serif'
  calendarInk.textAlign='center';calendarInk.textBaseline='middle'
- calendarInk.fillText(String(date),179,122)
+ calendarInk.fillText(String(date),169,118)
  calendarInk.lineCap='round';calendarInk.lineWidth=24
  const line=(end,c)=>{calendarInk.strokeStyle=c;calendarInk.beginPath();calendarInk.moveTo(62,256);calendarInk.lineTo(end,256);calendarInk.stroke()}
  line(265,'#efdabe')
@@ -389,10 +390,11 @@ function resize(){
  right.scale.copy(left.scale)
  toysRoom.dial.position.y=4.57
  garland.visible=heightInRoom>13.7
- calendar.position.x=Math.min(4.52,W*.374)
+ calendar.position.x=Math.min(4.31,W*.374)
+ calendar.position.y=heightInRoom>13.7?4.71:4.48
  toysRoom.dial.position.x=-Math.min(4.55,W*.394)
  toysRoom.dial.scale.setScalar(Math.min(1.16,W/10.8))
- calendar.scale.setScalar(Math.min(1.08,W/11.4))
+ calendar.scale.setScalar(Math.min(heightInRoom>13.7?1.06:.97,W/11.4))
  rug.scale.x=Math.min(1,W/8)
  toysRoom.layout()
 }

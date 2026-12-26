@@ -449,7 +449,7 @@ function render(){
  review.hidden=!!(tutorial||holding||s.timer||!remaining||!bedtime.enabled||nightMode()||untilBed>3600000)
  review.innerHTML=glyph('calendar')+' 还有 '+remaining+' 件没记'
 
- $('#hint').textContent=holding?'拖到小猫身边，或点点小猫':s.timer?(ready()?'时间到了，点时钟吧':'我在这里陪你'):document.body.dataset.loose==='yes'?'点一下收好，拖一拖挪位置':n===all.length&&n?'今天真棒！摸摸我吧':'摸摸我的小脑袋吧'
+ $('#hint').textContent=holding?'拖到小猫身边，或点点小猫':s.timer?(ready()?'时间到了，点时钟吧':'我在这里陪你'):document.body.dataset.loose==='yes'?'轻点收好，拖动换位':n===all.length&&n?'今天真棒！摸摸我吧':'摸摸我的小脑袋吧'
  save()
 }
 import recordings from './voices.json'
@@ -606,7 +606,7 @@ window.placeToy=(id,location)=>{
  if(id!==holding||tutorial||!available(s,id)||!placed(location))return
  s.places[id]=location
  finishPlay()
- if(!today.tidy)toast('轻点收好，拖动换位置','')
+ if(!today.tidy&&$('#hint').getBoundingClientRect().width===0)toast('轻点收好，拖动换位','')
 }
 window.cancelToy=()=>finishPlay()
 window.tidy=id=>{
