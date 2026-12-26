@@ -13,4 +13,4 @@ node_modules/.bin/esbuild app.js --loader:.woff2=dataurl --loader:.css=text --bu
   --define:__CLOUDBASE_REGION__="\"$CLOUDBASE_REGION\"" \
   --define:__CLOUDBASE_PUBLISHABLE_KEY__="\"$CLOUDBASE_PUBLISHABLE_KEY\"" \
   --outfile=bundle.js
-(cat shell.html;echo '<script>';cat bundle.js;echo '</script>') > index.html
+node preview.cjs --site

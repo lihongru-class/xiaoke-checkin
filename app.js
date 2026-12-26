@@ -13,10 +13,11 @@ const CLOUDBASE_ENV_ID=typeof __CLOUDBASE_ENV_ID__==='string'?__CLOUDBASE_ENV_ID
 const CLOUDBASE_REGION=typeof __CLOUDBASE_REGION__==='string'?__CLOUDBASE_REGION__:'ap-shanghai'
 const CLOUDBASE_PUBLISHABLE_KEY=typeof __CLOUDBASE_PUBLISHABLE_KEY__==='string'?__CLOUDBASE_PUBLISHABLE_KEY__:''
 const demo=location.hash==='#demo'||location.protocol==='file:'||location.hostname.endsWith('.githack.com')
+const storyDemo=demo&&new URLSearchParams(location.search).has('story')
 const cloud=!demo&&CLOUDBASE_ENV_ID&&CLOUDBASE_PUBLISHABLE_KEY?cloudbase.init({persistence:'local',env:CLOUDBASE_ENV_ID,region:CLOUDBASE_REGION,accessKey:CLOUDBASE_PUBLISHABLE_KEY}):null
 const auth=cloud?cloud.auth:null
 const rdb=cloud?cloud.rdb():null
-const LEGACY_KEY=demo?'focus.empty':'xiaoke.1',GUEST_KEY=demo?(location.search==='?qa'?'xiaoke.focus.qa':'xiaoke.focus.demo'):'xiaoke.guest',ACCOUNT_KEY_PREFIX='xiaoke.account.',PENDING_KEY_PREFIX='xiaoke.pending.'
+const LEGACY_KEY=demo?'focus.empty':'xiaoke.1',GUEST_KEY=storyDemo?'xiaoke.focus.story':demo?(location.search==='?qa'?'xiaoke.focus.qa':'xiaoke.focus.demo'):'xiaoke.guest',ACCOUNT_KEY_PREFIX='xiaoke.account.',PENDING_KEY_PREFIX='xiaoke.pending.'
 const $=q=>document.querySelector(q),dlg=$('dialog'),day=()=>new Date().toLocaleDateString('sv-SE')
 function defaultState(){
  return {coins:35,tickets:0,items:[0,0,0,0,0,0],xp:0,sound:true,days:{},tasks:habits(),places:{},owned:[],equipped:[],medals:{},hooks:[],confirm:[],guide:false,bedtime:{enabled:true,on:'07:00',off:'20:30'}}
@@ -41,7 +42,7 @@ if(!localStorage.getItem(GUEST_KEY)&&localStorage.getItem(LEGACY_KEY)){
 }
 let storageKey=GUEST_KEY
 let s=loadStored(GUEST_KEY)
-if(demo&&!s.adopted)Object.assign(s,{guide:true,adopted:true,profile:{childName:'小可',petName:'小橘'}})
+if(demo&&!storyDemo&&!s.adopted)Object.assign(s,{guide:true,adopted:true,profile:{childName:'小可',petName:'小橘'}})
 let today,mode='',voice='',timeout
 let user=null,authAvailable=Boolean(cloud&&auth),authChecked=false,authReady=false
 let walletRevision=null
@@ -1067,10 +1068,10 @@ async function boot(){
 }
 boot().catch(error=>console.error('小屋启动失败',error)).finally(()=>$('#app-loading')?.remove())
 const storyPages=[
- ['01-hidden.webp','我在这儿呢！'],
- ['02-kitten.webp','嗨，你来啦！'],
- ['03-friends.webp','来接球吧！'],
- ['04-invitation.webp','请家长帮忙'],
+ [null,'我在这儿呢！'],
+ ['./story-art/02-kitten.webp','嗨，你来啦！'],
+ ['./story-art/03-friends.webp','来接球吧！'],
+ ['./story-art/04-invitation.webp','请家长帮忙'],
 ]
 const pageTurnSound=new Audio('./story-art/page-turn.wav')
 pageTurnSound.preload='auto'
@@ -1094,6 +1095,21 @@ function firstStoryPicture(){
 }
 const firstStoryVoice=new Audio('./story-art/first-line.mp3')
 firstStoryVoice.preload='auto'
+// A damaged or slow illustration must never block the next page or the name form.
+function storyPicture(index){
+ return new Promise(resolve=>{
+  const picture=new Image()
+  const timer=setTimeout(()=>finish(null),3500)
+  function finish(result){
+   clearTimeout(timer)
+   picture.onload=picture.onerror=null
+   resolve(result)
+  }
+  picture.onload=()=>finish(picture)
+  picture.onerror=()=>finish(null)
+  picture.src=storyPages[index][0]
+ })
+}
 function showStory(namesOnly=false){
  if(s.adopted||s.timer||$('#story-intro'))return
  const intro=document.createElement('main')
@@ -1104,21 +1120,17 @@ function showStory(namesOnly=false){
  let turning=false
  // Keep only the next page ready while the child reads the current page.
  let nextPicture
- function prepareNextPicture(){
-  const picture=new Image()
-  picture.src='./story-art/'+storyPages[index+1][0]
-  return picture.decode().then(()=>picture,()=>null)
- }
  const draw=picture=>{
   const [,line]=storyPages[index]
   const first=index===0
   const last=index===storyPages.length-1
+  const register=!user&&authAvailable
   intro.dataset.storyFinal=String(last)
   intro.innerHTML=`<article class="story-page">
    <div class="story-scene${first?' story-first':''}">
-   ${!user&&(first||last)?'<button type="button" class="story-login">已有账号，直接登录</button>':''}
+   ${register&&(first||last)?'<button type="button" class="story-login">已有账号，直接登录</button>':''}
    ${last?'':'<button type="button" class="story-turn" aria-label="点画面翻页"></button>'}
-   ${first?firstStoryPicture():''}
+   ${first?firstStoryPicture():picture?'':'<div class="story-placeholder">'+iconHTML('cat')+'</div>'}
    ${first?'<span class="story-start-hint">轻点画面</span>':''}
    <div class="story-bubble">
     <h1 id="story-title" tabindex="-1">${last?'给我取个名字吧':'“'+line+'”'}</h1>
@@ -1129,12 +1141,12 @@ function showStory(namesOnly=false){
     ${last?`<form class="story-form">
      <label>小猫的名字<input name="petName" maxlength="12" required></label>
      <label>小朋友的名字<input name="childName" maxlength="24" required></label>
-     ${user?'':`<label>家长邮箱<input type="email" name="email" autocomplete="email"></label>
+     ${!register?'':`<label>家长邮箱<input type="email" name="email" autocomplete="email"></label>
      <button type="button" class="story-send">获取验证码</button>
      <label>验证码<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>`}
      <p class="story-status" role="status"></p>
-     <button type="submit" class="primary">${user?'走进小屋':'注册并走进小屋'}</button>
-     ${user?'':'<button type="button" class="story-guest">先在这台设备玩</button>'}
+     <button type="submit" class="primary">${register?'注册并走进小屋':'走进小屋'}</button>
+     ${!register?'':'<button type="button" class="story-guest">先在这台设备玩</button>'}
     </form>`:''}
    </section>
   </article>`
@@ -1143,7 +1155,7 @@ function showStory(namesOnly=false){
    picture.alt=''
    intro.querySelector('.story-scene').prepend(picture)
   }
-  nextPicture=last?null:prepareNextPicture()
+  nextPicture=last?null:storyPicture(index+1)
   intro.scrollTop=0
   const direct=intro.querySelector('.story-login')
   if(direct&&last)intro.querySelector('.story-copy').prepend(direct)
@@ -1167,12 +1179,7 @@ function showStory(namesOnly=false){
    }
    turning=true
    const next=await nextPicture
-   if(!next){
-    nextPicture=prepareNextPicture()
-    intro.querySelector('h1').textContent='图片加载失败，轻点重试'
-    turning=false
-    return
-   }
+   if(!intro.isConnected)return
    if(first)firstStoryVoice.pause()
    stopVoice()
    if(s.sound){
@@ -1201,10 +1208,8 @@ function showStory(namesOnly=false){
   if(!first)speak(line)
   if(last)bindStoryForm(intro)
  }
- if(namesOnly){
-  const picture=new Image();picture.src='./story-art/'+storyPages[index][0]
-  draw(picture)
- }else draw()
+ if(namesOnly)storyPicture(index).then(picture=>{if(intro.isConnected)draw(picture)})
+ else draw()
 }
 function bindStoryForm(intro){
  const form=intro.querySelector('form')
@@ -1249,7 +1254,7 @@ function bindStoryForm(intro){
  form.onsubmit=async event=>{
   event.preventDefault()
   if(!validNames())return
-  if(user){finish();return}
+  if(user||!email){finish();return}
   if(!pendingVerifyOtp||email.value.trim().toLowerCase()!==pendingEmail){
    status.textContent='请先为这个邮箱获取验证码。';return
   }

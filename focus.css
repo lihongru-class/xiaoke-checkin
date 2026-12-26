@@ -153,3 +153,7 @@ dialog .profile-form label.bedtime-toggle{display:flex;gap:12px;align-items:cent
 #review{position:fixed;left:50%;transform:translateX(-50%);bottom:20dvh;z-index:3;display:flex;align-items:center;gap:7px;background:#ffda7b;white-space:nowrap}
 #review[hidden],body:has(#review:not([hidden])) #hint,body:not([data-view="0"]) #review{display:none}
 @media(max-height:500px){#review{bottom:26dvh}}
+
+.story-placeholder{width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(#bbe1d7,#fff0cb);padding-top:14%}
+.story-placeholder .figurine{width:42%;height:auto;max-height:35dvh;object-fit:contain}
+[data-story-final="true"] .story-placeholder{height:auto;aspect-ratio:1.25}

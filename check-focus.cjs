@@ -74,3 +74,35 @@ remember(next,sun)
 assert.equal(listFor(next,fri)[0].name,'认真刷牙')
 assert.equal(listFor(next,sun)[0].name,'改后的任务')
 console.log('PASS reporting start date and unchanged historical plans')
+
+// Exercise the actual intro code without a network, including a broken illustration.
+async function checkStory(){
+ const source=require('node:fs').readFileSync('app.js','utf8')
+ const code=source.slice(source.indexOf('const storyPages='),source.indexOf('function bindStoryForm('))
+ const test=require('node:assert/strict')
+ for(const broken of [false,true]){
+  let bound=false,ready,scene={classList:{contains:()=>true}},intro={
+   isConnected:true,dataset:{},setAttribute(){},querySelector(q){
+    if(q==='.story-login')return null
+    if(q==='.story-first')return scene
+    if(q==='.story-scene')return {...scene,prepend(){ready=true}}
+    return {focus(){}}
+   }
+  }
+  const context={Image:class{set src(url){queueMicrotask(()=>broken?this.onerror():this.onload())}},
+   Audio:class{pause(){}},s:{sound:false},document:{createElement:()=>intro,body:{append(){}}},
+   user:null,authAvailable:false,$:()=>null,matchMedia:()=>({matches:true}),setTimeout,clearTimeout,
+   stopVoice(){},speak(){},iconHTML:()=>'<img>',bindStoryForm(){bound=true}}
+  require('node:vm').runInNewContext(code+'\nshowStory()',context)
+  for(const line of ['嗨，你来啦','来接球吧','给我取个名字吧']){
+   ready=false
+   await intro.onclick()
+   test.ok(intro.innerHTML.includes(line))
+   test.equal(ready,!broken)
+   test.equal(intro.innerHTML.includes('story-placeholder'),broken)
+  }
+  test.ok(bound)
+ }
+ console.log('PASS story navigation with loaded and failed illustrations')
+}
+checkStory().catch(e=>{console.error(e);process.exitCode=1})
