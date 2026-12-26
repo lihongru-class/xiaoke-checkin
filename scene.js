@@ -34,15 +34,14 @@ function buildWall(parent,hasWindow=false){
    if(end>start)box(parent,'#b4e6db',(start+end)/2,y+h/2,-6.047,end-start,h,.008,.003)
   }
  }
- box(parent,ivory,0,.29,-5.95,wallWidth,.58,.21)
+ // Extend every wall across wide screens without exposing the floor behind it.
+ box(parent,ivory,0,.29,-5.95,40,.58,.21)
+ for(const sign of [-1,1]){
+  box(parent,'#a2ded6',sign*14.05,8.25,-6.3,11.91,16.5,.5,.01)
+  for(let j=12;j<=28;j++)box(parent,'#b4e6db',sign*j*.7,8.25,-6.047,.19,16.5,.008,.003)
+ }
 }
 buildWall(panel,true)
-// Wall wings cover the edge on landscape phones.
-for(const side of [-1,1]){
- box(panel,'#a2ded6',side*12.1,8.25,-6.3,8,16.5,.5)
- box(panel,ivory,side*12.1,.29,-5.95,8,.58,.21)
- for(let j=12;j<23;j++)box(panel,'#b4e6db',side*j*.7,8.25,-6.047,.19,16.5,.008,.003)
-}
 const plank=new RoundedBoxGeometry(6,.28,1.45,1,.026)
 // One draw call for the whole wooden floor, including the edges on tall phones.
 const floorboards=new T.InstancedMesh(plank,new T.MeshStandardMaterial(),35*9)
@@ -598,11 +597,11 @@ function orbit(dt){
   const facing=Math.cos(i*turn-yaw)
   if(i!==0&&i!==2){side.visible=facing>.001;return}
   // Lower the window and its wall as a single cutaway before they can block the room.
-  const reveal=smooth(facing,-.10,.28)
+  const reveal=smooth(facing,.015,.35)
   const wallPanel=side.children[0]
   wallPanel.visible=reveal>.001
   wallPanel.position.y=-16.5*(1-reveal)
-  side.visible=facing>-.10
+  side.visible=facing>.015
   if(i===0)left.visible=right.visible=facing>.25
   else entry.visible=facing>0
  })
