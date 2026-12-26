@@ -110,7 +110,7 @@ for(let j=1;j<4;j++){
  const sidePanel=group(side,0,0,j%2?-1.8:0)
  buildWall(sidePanel)
 }
-const entry=group(sides[2],0,0,-5.7)
+const oppositeWall=sides[2].children[0]
 function star(p,x,y,z,size){
  const shape=new T.Shape()
  for(let i=0;i<10;i++){
@@ -143,14 +143,6 @@ for(let i=-5;i<=5;i++){
   cloth.rotation.z=PI+i*.042
  }
 }
-const keepsake=group(panel,3.94,4.78,-5.84)
-box(keepsake,wood,0,0,0,1.48,1.56,.14)
-box(keepsake,ivory,0,0,.08,1.33,1.42,.09)
-box(keepsake,'#a9dfdf',0,0,.14,1.08,1.16,.06)
-ball(keepsake,gold,.17,.2,.19,.185,.185,.04)
-ball(keepsake,'#81bc87',-.15,-.36,.19,.38,.21,.04)
-ball(keepsake,'#58a69c',.19,-.43,.22,.33,.14,.045)
-keepsake.rotation.z=-.07
 const sill=group(panel,-1.21,1.52,-5.4)
 box(sill,'#ef9877',0,.25,0,.46,.43,.44)
 box(sill,'#ffd2a1',0,.42,0,.55,.12,.55)
@@ -172,48 +164,46 @@ const hits=[]
 function target(model,code){
  model.traverse(o=>{if(o.isMesh&&o.material!==sm){o.userData.click=code;hits.push(o)}})
 }
-const taskWall=sides[2].children[0]
-const board=group(taskWall,0,3.98,-5.944)
-box(board,wood,0,0,0,6.74,4.56,.23,.11)
-box(board,'#ffc590',0,0,.11,6.61,4.46,.14)
-box(board,wood,0,-2.2,.28,6.97,.2,.61)
-box(board,ivory,-2.08,-2.04,.42,.58,.094,.11)
-const sheet=document.createElement('canvas')
-sheet.width=1280;sheet.height=840
-const pen=sheet.getContext('2d'),map=new T.CanvasTexture(sheet)
-map.colorSpace=T.SRGBColorSpace
-const slate=mesh(board,new T.PlaneGeometry(6.36,4.2),new T.MeshBasicMaterial({map}),0,0,.196)
-target(slate,'board')
-let list=[],pageIndex=0,running=null,done=[],areas=[]
-function chalk(){
- const count=Math.max(1,Math.ceil(list.length/6))
- pageIndex=Math.min(pageIndex,count-1)
- areas=[]
- const text=(v,x,y,size,color=ivory)=>{pen.fillStyle=color;pen.font='bold '+size+'px "PingFang SC",sans-serif';pen.textAlign='center';pen.textBaseline='middle';pen.fillText(v,x,y)}
- pen.fillStyle='#225952';pen.fillRect(0,0,1280,840)
- text('今日任务   '+list.filter(t=>done.includes(t.id)).length+' / '+list.length,640,87,69)
- if(count>1){
-  text('◀',93,90,71);text('▶',1187,90,71)
-  areas.push([0,0,240,165,-1],[1040,0,240,165,1])
- }
- if(!list.length)text('请家长添加任务',640,480,65)
- list.slice(pageIndex*6,pageIndex*6+6).forEach((task,i)=>{
-  const x=43+i%3*403+(i>=3&&list.length%6===5?200:0),y=175+Math.floor(i/3)*325
-  const checked=done.includes(task.id),active=running===task.id
-  pen.beginPath();pen.roundRect(x,y,383,295,42)
-  pen.fillStyle=checked?'#bde6cc':active?'#ffd574':['#ffefd1','#dbf5eb','#ffe1dc','#deedff','#fff1ac','#f1e4ff'][i]
-  pen.fill()
-  const art=picture(checked?'✅':task.icon)
-  if(art?.naturalWidth)pen.drawImage(art,x+103,y+9,176,167)
-  else if(art)art.onload=chalk
-  text(task.name.length>6?task.name.slice(0,5)+'…':task.name,x+192,y+227,56,'#44372e')
-  areas.push([x,y,383,295,'task:'+(i+6*pageIndex)])
- })
- map.needsUpdate=true
+// Small tear-off calendar, directly above the only toy cabinet.
+const calendar=group(panel,4.05,4.71,-5.8)
+box(calendar,'#bd7953',0,-.025,0,1.77,1.78,.14,.12)
+box(calendar,'#f2d4a0',0,-.05,.068,1.71,1.68,.13,.1)
+box(calendar,'#fff9e9',0,.012,.12,1.69,1.62,.12,.09)
+box(calendar,'#ef684a',0,.61,.174,1.75,.51,.14,.085)
+for(const sign of [-1,1]){
+ const x=sign*.48
+ ball(calendar,'#a44534',x,.666,.251,.099,.09,.025)
+ box(calendar,'#ffe7a1',x,.84,.275,.112,.45,.115,.056)
 }
-export function updateRoom(tasks,completed,timer){
- list=tasks;done=completed;running=timer?.id
- chalk()
+const page=document.createElement('canvas')
+page.width=384;page.height=288
+const calendarInk=page.getContext('2d'),paperMap=new T.CanvasTexture(page)
+paperMap.colorSpace=T.SRGBColorSpace
+mesh(calendar,new T.PlaneGeometry(1.54,1.12),new T.MeshBasicMaterial({map:paperMap,transparent:true}),0,-.213,.193)
+const tick=group(calendar,.626,-.53,.23)
+ball(tick,ivory,0,0,0,.39,.39,.065)
+const disc=ball(tick,'#159779',0,0,.054,.339,.339,.055)
+box(tick,ivory,-.105,-.042,.111,.112,.255,.045,.042).rotation.z=.78
+box(tick,ivory,.068,.016,.114,.112,.421,.045,.042).rotation.z=-.69
+// Keep the pointer target generous even on smaller screens.
+mesh(calendar,new T.PlaneGeometry(2.03,2.05),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),0,0,.312)
+target(calendar,'tasks')
+let calendarState=''
+export function updateRoom(tasks,completed){
+ const n=tasks.filter(t=>completed.includes(t.id)).length,total=tasks.length
+ const date=new Date().getDate(),state=date+'-'+n+'-'+total
+ if(calendarState===state)return
+ calendarState=state
+ calendarInk.clearRect(0,0,page.width,page.height)
+ calendarInk.fillStyle='#603626';calendarInk.font='900 212px Nunito, system-ui, sans-serif'
+ calendarInk.textAlign='center';calendarInk.textBaseline='middle'
+ calendarInk.fillText(String(date),179,122)
+ calendarInk.lineCap='round';calendarInk.lineWidth=24
+ const line=(end,c)=>{calendarInk.strokeStyle=c;calendarInk.beginPath();calendarInk.moveTo(62,256);calendarInk.lineTo(end,256);calendarInk.stroke()}
+ line(265,'#efdabe')
+ if(n)line(62+203*n/total,'#24aa8a')
+ disc.material=total&&n===total?mats[gold]:mats['#159779']
+ paperMap.needsUpdate=true
 }
 function pick(e){
  const ray=new T.Raycaster()
@@ -224,18 +214,7 @@ function pick(e){
   return true
  })
  if(!hit)return
- let code=hit.object.userData.click
- if(code==='board'){
-  const x=1280*hit.uv.x,y=840*(1-hit.uv.y)
-  const area=areas.find(([l,b,w,h])=>x>=l&&x<=l+w&&y>=b&&y<=b+h)
-  if(!area)return window.roomTap('tasks')
-  code=area[4]
-  if(typeof code==='number'){
-   const n=Math.ceil(list.length/6)
-   pageIndex=(pageIndex+code+n)%n;chalk();return
-  }
- }
- window.roomTap(code)
+ window.roomTap(hit.object.userData.click)
 }
 
 const base=group(scene,0,.23,0),pet=group(base),head=group(pet,0,2.37,.13),orange='#ffa842',stripe='#c4661f',milk='#fff3dc',eye='#361f23'
@@ -387,8 +366,8 @@ if(tileImage){
 let bubbles=Array.from({length:24},()=>ball(scene,new T.MeshStandardMaterial({color:'#c1faff',transparent:true,opacity:.68}),0,0,0,.16))
 const canvas=r.domElement
 import {furniture} from './playroom.js'
-const toysRoom=furniture(kit,{scene,cam,room,panel,left,right,sides,head,pet,target,shadow,flower,plant,bow,hat,canvas,action})
-export const homeState=state=>{keepsake.visible=!state.equipped.includes('painting');toysRoom.sync(state)},playWith=toysRoom.take,putAway=toysRoom.away,companion=toysRoom.focus
+const toysRoom=furniture(kit,{scene,cam,room,panel,left,right,sides,head,pet,target,shadow,flower,plant,bow,hat,canvas,action,petPart})
+export const homeState=state=>toysRoom.sync(state),playWith=toysRoom.take,putAway=toysRoom.away,companion=toysRoom.focus
 
 let W,start=0,act=''
 let viewportWidth=0,viewportHeight=0,pixelRatio=0
@@ -399,7 +378,6 @@ function resize(){
  viewportWidth=width;viewportHeight=height;pixelRatio=ratio
  const aspect=width/height,heightInRoom=Math.max(11.6,10.9/aspect)
  W=heightInRoom*aspect
- board.scale.setScalar(Math.min(1.22,W/7.04))
  Object.assign(cam,{left:-W/2,right:W/2,top:heightInRoom/2,bottom:-heightInRoom/2})
  cam.updateProjectionMatrix()
  r.setPixelRatio(ratio)
@@ -409,14 +387,14 @@ function resize(){
  right.position.x=-left.position.x
  left.scale.set(furnitureScale*.94,furnitureScale,furnitureScale)
  right.scale.copy(left.scale)
- toysRoom.dial.position.y=toysRoom.frame.position.y=4.57
+ toysRoom.dial.position.y=4.57
  garland.visible=heightInRoom>13.7
- keepsake.position.x=Math.min(4.52,W*.374)
+ calendar.position.x=Math.min(4.52,W*.374)
  toysRoom.dial.position.x=-Math.min(4.55,W*.394)
  toysRoom.dial.scale.setScalar(Math.min(1.16,W/10.8))
- toysRoom.frame.scale.setScalar(Math.min(.86,W/12.6))
- toysRoom.frame.position.x=-toysRoom.dial.position.x
+ calendar.scale.setScalar(Math.min(1.08,W/11.4))
  rug.scale.x=Math.min(1,W/8)
+ toysRoom.layout()
 }
 resize()
 export function action(a,foodId=-1){meal=foodId;resetIdle();act=a;start=performance.now()/1000;until=-1}
@@ -549,7 +527,8 @@ export function guideTargets(){
  const {width,height}=canvas.getBoundingClientRect()
  const k=width/Math.max(8.55,10.65*width/height)
  const spot=(x,y,z,r)=>({x:width/2+x*k,y:height/2+(1.85-y+.3*z)*k/Math.hypot(1,.3),r:r*k})
- return {head:spot(0,2.72,.15,1.69),comb:spot(-1.7,1,2.5,.81)}
+ const pos=calendar.getWorldPosition(new T.Vector3()).project(cam)
+ return {head:spot(0,2.72,.15,1.69),comb:spot(-1.7,1,2.5,.81),calendar:{x:(pos.x+1)*width/2,y:(1-pos.y)*height/2,r:width/W*1.4*calendar.scale.x}}
 }
 function touchPoint(e){
  const point=head.getWorldPosition(new T.Vector3()).project(cam)
@@ -565,7 +544,7 @@ function stroke(e){
 let yaw=0,destination=0,drag=null
 const turn=PI/2
 import {picture} from './pictures.js'
-const roomNames=['小屋','荣誉墙','任务板','玩具柜']
+const roomNames=['小屋','荣誉墙','对面墙','装扮区']
 const roomAt=step=>((step%4)+4)%4
 let current=-1
 const fill=new T.DirectionalLight(0xfff9ed,0)
@@ -603,7 +582,7 @@ function orbit(dt){
   wallPanel.position.y=-16.5*(1-reveal)
   side.visible=facing>.015
   if(i===0)left.visible=right.visible=facing>.25
-  else entry.visible=facing>0
+
  })
  if(current!==idx){
   current=idx
@@ -647,7 +626,7 @@ function petPart(e){
 canvas.onpointerdown=e=>{
  if(!e.isPrimary||e.button!==0)return
  if(toysRoom.down(e,current))return
- if(current===0&&!Number(document.body.dataset.guide)&&toysRoom.pickUp(e))return
+ if(!Number(document.body.dataset.guide)&&toysRoom.pickUp(e,current))return
  touchPart=petPart(e)
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,anchor:Math.round(destination/turn),moving:false,body:touchPart}
  canvas.setPointerCapture(e.pointerId)
@@ -804,7 +783,7 @@ export function bake(){
 const floorCut=new T.Plane(new T.Vector3(0,1,0),0)
 r.localClippingEnabled=true
 const cutawayMaterials=new Map()
-for(const section of [panel,taskWall])section.traverse(object=>{
+for(const section of [panel,oppositeWall])section.traverse(object=>{
  if(!object.isMesh)return
  const material=object.material
  if(!cutawayMaterials.has(material)){

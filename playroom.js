@@ -65,33 +65,6 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  copy(right,'basket',-.72,1.74,.14)
  copy(right,'basket',.72,.27,.14)
  target(right,'care')
- // Fourth wall: the whole cabinet opens the same toy box as the small bedside unit.
- const cabinet=group(sides[3],0,0,-6.76)
- shadow(cabinet,0,.02,0,8,2.6)
- box(cabinet,'#b77850',0,2.2,-.73,6.52,4.12,.2)
- for(const x of [-3.25,3.25])box(cabinet,wood,x,2.2,0,.27,4.36,1.76,.11)
- for(const y of [.28,2.18,4.16])box(cabinet,wood,0,y,0,6.86,.23,1.82,.1)
- box(cabinet,'#ffcf92',0,4.29,0,7.12,.24,1.93,.12)
- for(let j=-1;j<=1;j++){
-  const bin=copy(cabinet,'basket',j*2.08,.41,.04,1.34)
-  bin.children[0].material=new T.MeshStandardMaterial({color:[teal,'#ee9372',blue][j+1]})
- }
- copy(cabinet,'duck',-1.95,3.02,.14,1.53)
- copy(cabinet,'ball',1.95,3.04,.05,1.6)
- for(const [x,y,color] of [[-.42,2.7,pink],[.42,2.7,mint],[0,3.46,gold]]){
-  box(cabinet,color,x,y,.12,.78,.76,.81,.1)
-  star(cabinet,x,y,.54,.15)
- }
- const rainbow=group(cabinet,0,4.41,-.06)
- for(let j=0;j<4;j++){
-  const band=new T.Mesh(new T.TorusGeometry(1.38-j*.29,.156,10,32,Math.PI),new T.MeshStandardMaterial({color:[red,'#ffbe68',mint,blue][j]}))
-  rainbow.add(band)
- }
- for(const sign of [-1,1]){
-  for(let i=-1;i<=1;i++)ball(cabinet,ivory,sign*1.31+i*.37,4.53,.17,.41,i?.28:.48,.32)
-  star(cabinet,sign*2.56,4.78,0,.36)
- }
- target(cabinet,'care')
  plant(sides[3],4.44,-6.27)
  // Table coordinates and landing spots are separate to keep every toy reachable.
  const slots={
@@ -108,19 +81,20 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   loose.rotation.x=rx;loose.rotation.y=-ry
   if(key==='wand')loose.rotation.set(-1.47,.08,-.93)
   const shade=shadow(scene,fx,fz<4?.33:.018,fz,1.54,1.18)
-  return {key,top,loose,shade,home:loose.position.clone(),angle:loose.rotation.z}
+  const lift={comb:.31,duck:.46,ball:.46,cloth:.34,wand:.165}[key]
+  return {key,top,loose,shade,lift,legacy:{surface:'floor',x:fx,z:fz},home:loose.position.clone(),angle:loose.rotation.z}
  })
  function rayAt(e){
   const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster()
   ray.setFromCamera({x:(e.clientX-rect.left)*2/rect.width-1,y:1-(e.clientY-rect.top)*2/rect.height},cam)
   return ray
  }
- function pickUp(e){
+ function pickUp(e,side){
   const ray=rayAt(e)
   let selected,nearest=Infinity
   for(const prop of props){
    const model=prop.loose.visible?prop.loose:prop.top
-   if(!model.visible)continue
+   if(!model.visible||model===prop.top&&side!==0)continue
    const hit=ray.intersectObject(model,true)[0]
    if(hit&&hit.distance<nearest){nearest=hit.distance;selected=prop.key}
   }
@@ -130,21 +104,26 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
    const bounds=canvas.getBoundingClientRect()
    for(const o of props){
     const obj=o.loose.visible?o.loose:o.top
-    if(!obj.visible)continue
+    if(!obj.visible||obj===o.top&&side!==0)continue
     const v=obj.getWorldPosition(new T.Vector3()).project(cam)
     const d=Math.hypot((v.x+1)*bounds.width/2+bounds.left-e.clientX,(1-v.y)*bounds.height/2+bounds.top-e.clientY)
     if(d<best){best=d;selected=o.key}
    }
   }
   if(!selected)return false
+  const o=props.find(item=>item.key===selected)
+  const loose=o.placed
+  const origin=(loose?o.loose:o.top).getWorldPosition(new T.Vector3())
+  o.from=null;o.loose.rotation.z=o.angle
   window.roomTap('pickup:'+selected)
-  if(!down(e,0))return false
-  grab.fresh=true
+  if(!held||!down(e,side))return false
+  held.position.copy(origin)
+  grab.fresh=true;grab.loose=loose
   return true
  }
  mount(pet,bell,0,1.14,.89);mount(head,specs,0,.04,1.48)
  mount(room,pot,-2.04,1.64,-5.31,.43)
- mount(panel,frame,3.59,4.68,-5.92,.86)
+ mount(sides[3],frame,0,3.87,-7.65,1.54)
  mount(room,lamp,1.94,1.58,-5.34,.82)
  mount(scene,mat,0,.242,0)
  // A wooden clock with an enamel face and two independent hands.
@@ -210,28 +189,134 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  const floor=shadow(scene,0,.33,2,1.55,1.4)
  let held=null,id='',grab=null,slide=null,wobble=0,drop=0,previous=0
  let coach=false,guide=0,aim=0,turn=0,inventory=null
+ // Furniture coordinates stay local when the table or cabinet shifts on a phone.
+ // Floor points are world coordinates, so they stay put while the camera turns.
+ const clamp=T.MathUtils.clamp
+ const supports={table:[left,1.16],top:[right,3.27],upper:[right,1.73],lower:[right,.26]}
+ const round=n=>Math.round(n*1000)/1000
+ function floorY(x,z){
+  if((x/4.95)**2+(z/4.1)**2>=1)return .015
+  return mat.visible?.34:.215
+ }
+ function spot(o,loc){
+  const local=supports[loc.surface]
+  const k=local?local[0].scale.y:1
+  const x=local?loc.x:clamp(loc.x,-cam.right+.76,cam.right-.76)
+  const p=new T.Vector3(x,local?local[1]:floorY(x,loc.z),loc.z)
+  if(local)local[0].localToWorld(p)
+  return {p,k}
+ }
  function arrange(){
   if(!inventory)return
   const {owned,places}=inventory
   const alone=!props.some(o=>o.key!=='comb'&&owned.includes(o.key)&&!places[o.key])
   for(const o of props){
    const show=id!==o.key&&(o.key==='comb'||owned.includes(o.key))
-   o.top.visible=show&&!places[o.key]
-   o.shade.visible=o.loose.visible=show&&places[o.key]==='floor'
+   const saved=places[o.key]
+   const loc=saved==='floor'?o.legacy:saved
+   o.placed=!!(show&&loc&&Number.isFinite(loc.x)&&Number.isFinite(loc.z)&&(loc.surface==='floor'||Object.hasOwn(supports,loc.surface)))
+   o.top.visible=show&&!o.placed&&saved!=='box'
+   o.shade.visible=o.loose.visible=o.placed
+   if(o.placed){
+    const {p,k}=spot(o,loc)
+    o.onFurniture=loc.surface!=='floor'
+    o.home.copy(p);o.home.y+=o.lift*k
+    o.loose.scale.setScalar(k);o.shade.scale.setScalar(k)
+    o.shade.position.copy(p);o.shade.position.y+=.012
+    if(!o.from)o.loose.position.copy(o.home)
+   }
    if(o.key==='comb'){
     o.top.position.set(alone?0:-.55,1.42,alone?.04:.67)
     o.top.scale.setScalar(alone?1.25:.95)
    }
   }
  }
+ function freeFloor(o,x,z){
+  const edge=Math.min(6.8,cam.right-.78)
+  const floor=(x,z)=>({surface:'floor',x:round(clamp(x,-edge,edge)),z:round(clamp(z,-4.95,5.52))})
+  function clear(p){
+   if(Math.abs(p.x)<1.9&&p.z<1.52&&p.z>-2.35)return false
+   if(p.z< -1.96&&Math.abs(p.x-left.position.x)<2.06)return false
+   if(p.z< -3.19&&Math.abs(p.x-right.position.x)<1.93)return false
+   return !props.some(q=>q!==o&&q.placed&&!q.onFurniture&&Math.hypot(q.home.x-p.x,q.home.z-p.z)<1.12)
+  }
+  const start=floor(x,z)
+  if(clear(start))return start
+  for(let i=1;i<=14;i++)for(let j=0;j<16;j++){
+   const a=j*tau/16,p=floor(start.x+.32*i*Math.sin(a),start.z+.32*i*Math.cos(a))
+   if(clear(p))return p
+  }
+  return start
+ }
+ function freeSurface(o,loc){
+  const {surface}=loc,parent=supports[surface][0]
+  const blocked=props.filter(q=>q!==o).flatMap(q=>{
+   const saved=inventory.places[q.key]
+   if(q.placed&&saved?.surface===surface)return [saved]
+   if(q.top.visible&&surface==='table')return [q.top.position]
+   return []
+  })
+  const free=p=>blocked.every(q=>Math.hypot(p.x-q.x,(p.z-q.z)*.77)>1.02)
+  if(free(loc))return loc
+  if(surface==='table'||surface==='top'){
+   const options=[]
+   for(const x of [-1.2,0,1.2])for(const z of surface==='top'?[0]:[-.66,.66]){
+    if(free({x,z}))options.push({surface,x,z})
+   }
+   const dist=p=>Math.hypot(p.x-loc.x,p.z-loc.z)
+   if(options.length)return options.sort((a,b)=>dist(a)-dist(b))[0]
+  }
+  // A full shelf spills to the nearest reachable spot, never under another toy.
+  return freeFloor(o,parent.position.x+loc.x*parent.scale.x,parent.position.z+2.7)
+ }
+ function landing(e,o,side){
+  const ray=rayAt(e)
+  const plane=y=>ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-y),new T.Vector3())
+  if(side===0){
+   for(const [surface,parent,height,width,depth] of [['top',right,3.27,1.79,.83],['table',left,1.16,1.9,1.42]]){
+    const y=height*parent.scale.y
+    const p=parent.worldToLocal(plane(y))
+    // Accept a finger slightly above the top edge as well as on the surface.
+    if(Math.abs(p.x)<=width+.09&&p.z>=-depth-1.9&&p.z<=depth+.18){
+     const x=clamp(p.x,.54-width,width-.54)
+     const dz=(depth-.36)*(surface==='table'?Math.sqrt(1-(x/width)**2):1)
+     return freeSurface(o,{surface,x:round(x),z:round(clamp(p.z,-dz,dz))})
+    }
+   }
+   const hit=ray.intersectObject(right,true).find(h=>h.object.userData.click==='care')
+   if(hit){
+    const p=right.worldToLocal(hit.point.clone())
+    const upper=p.y>=1.6
+    if(upper?p.x<0:p.x>0)return 'box'
+    return freeSurface(o,{surface:upper?'upper':'lower',x:round(clamp(Math.abs(p.x),.57,.91)*(upper?1:-1)),z:.16})
+   }
+   if(env.petPart(e))return 'pet'
+  }
+  const ground=plane(o.lift)
+  if(floorY(ground.x,ground.z)>.1)ground.copy(plane(o.lift+floorY(ground.x,ground.z)))
+  return freeFloor(o,ground.x,ground.z)
+ }
+ const marker=ring(scene,'#31c7a0',0,0,0,.64,.047)
+ marker.rotation.x=-Math.PI/2
+ marker.material=new T.MeshBasicMaterial({color:'#45deb5',depthTest:false,transparent:true,opacity:.95})
+ marker.renderOrder=16;marker.visible=false
+ function preview(target,o){
+  marker.visible=typeof target==='object'
+  if(!marker.visible)return
+  const {p,k}=spot(o,target)
+  marker.position.copy(p);marker.position.y+=.035
+  marker.scale.setScalar(k)
+ }
  function away(){
   if(held)held.removeFromParent()
-  held=null;grab=null;id='';floor.visible=false;aim=0
+  held=null;grab=null;id='';floor.visible=false;marker.visible=false;aim=0
   arrange()
  }
  away()
  function take(key){
   away();id=key
+  const o=props.find(p=>p.key===key)
+  if(o){o.from=null;o.loose.rotation.z=o.angle}
   held=copy(scene,key,-1.7,1,2.5,1);held.visible=true
   arrange()
   action('hi')
@@ -239,8 +324,9 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  function sync(state){
   guide=state.guide
   honors.visible=!guide
-  inventory=state;arrange()
+  inventory=state
   for(const key of ['bow','bell','specs','hat','plant','mat','painting','lamp'])models[key].visible=state.equipped.includes(key)
+  arrange()
   bottle.visible=true
   const n=state.wish?Math.ceil(15*state.progress/state.wish.goal):0
   if(n>previous)drop=performance.now()
@@ -253,7 +339,10 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
    if(o.visible)o.position.copy(hooks[slot])
   }
  }
- const point=(e,z)=>rayAt(e).ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),-z),new T.Vector3())
+ function point(e){
+  const normal=cam.getWorldDirection(new T.Vector3())
+  return rayAt(e).ray.intersectPlane(new T.Plane(normal,2.5),new T.Vector3())
+ }
  function local(e){
   const ray=new T.Raycaster(),rect=canvas.getBoundingClientRect()
   ray.setFromCamera({x:(e.clientX-rect.left)*2/rect.width-1,y:1-(e.clientY-rect.top)*2/rect.height},cam)
@@ -261,9 +350,9 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   return honors.worldToLocal(ray.ray.intersectPlane(plane,new T.Vector3()))
  }
  function down(e,side){
-  if(held&&side===0){
-   const p=point(e,2.5)
-   grab={start:p,last:p,ms:e.timeStamp,moving:false,speed:0}
+  if(held&&(side===0||!guide)){
+   const p=point(e)
+   grab={side,x:e.clientX,y:e.clientY,last:p,ms:e.timeStamp,moving:false,speed:0}
   }else if(side===1&&honors.visible){
    const p=local(e)
    slide=Array.from({length:8},(_,i)=>models['medal'+i]).find(o=>o.visible&&Math.hypot(o.position.x-p.x,o.position.y-.74-p.y)<.74)
@@ -275,15 +364,26 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  function move(e){
   if(slide){slide.position.copy(local(e));slide.position.y+=.74;return true}
   if(!held||!grab)return false
-  const p=point(e,2.5)
-  if(p.distanceTo(grab.start)>.1)grab.moving=true
+  const p=point(e)
+  if(Math.hypot(e.clientX-grab.x,e.clientY-grab.y)>7)grab.moving=true
   grab.speed=(p.x-grab.last.x)*1000/Math.max(16,e.timeStamp-grab.ms)
   grab.ms=e.timeStamp;grab.last=p
   if(grab.moving){
    held.position.copy(p)
+   const toy=props.find(o=>o.key===id)
+   if(toy&&!guide)preview(landing(e,toy,grab.side),toy)
    if(id==='comb'||id==='cloth')aim=Math.hypot(p.x,p.y-3)<1.75?1:0
   }
   return true
+ }
+ const returning=[]
+ function tidy(side){
+  if(side===0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const model=held.clone()
+   scene.add(model)
+   returning.push({model,start:model.position.clone(),age:0})
+  }
+  window.tidy(id)
  }
  function up(e,cancel=false){
   if(slide){
@@ -297,26 +397,30 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
    return true
   }
   if(!grab||!held)return false
-  const p=point(e,2.5),toy=props.find(o=>o.key===id)
-  const {moving,fresh,speed}=grab
-  grab=null;aim=0
-  if(cancel){held.position.set(-1.7,1,2.5);return true}
-  if(toy&&!guide&&rayAt(e).intersectObject(right,true).some(h=>h.object.userData.click==='care')){
-   window.tidy(id);return true
+  const p=point(e),toy=props.find(o=>o.key===id)
+  const {fresh,loose,speed,side}=grab
+  const moving=grab.moving||Math.hypot(e.clientX-grab.x,e.clientY-grab.y)>7
+  grab=null;aim=0;marker.visible=false
+  if(cancel){if(!guide)window.cancelToy();return true}
+  if(fresh&&!moving){
+   if(loose)tidy(side)
+   else held.position.set(-1.7,1,2.5)
+   return true
   }
-  if(fresh&&!moving)return true
-  if(toy&&!guide&&left.visible&&rayAt(e).intersectObject(left,true).some(h=>!h.object.material.transparent)){
-   window.onTable(id);return true
-  }
-  if(Math.abs(p.x)>1.94||p.y<.18||p.y>5.68){
+  let place
+  if(toy&&!guide){
+   const target=landing(e,toy,side)
+   if(target==='box'){tidy(side);return true}
+   if(target!=='pet'){window.placeToy(id,target);return true}
+   // Let the toy settle near the side of the kitten where the child released it.
+   const sign=p.x<0?-1:1
+   place=freeFloor(toy,sign*(1.87+Math.abs(p.x)*.62),clamp(3.4-p.y*.59,1.25,3.5))
+   toy.from=p.clone();toy.elapsed=0;toy.speed=clamp(speed,-6,6)
+  }else if(Math.abs(p.x)>1.94||p.y<.18||p.y>5.68){
    held.position.set(-1.7,1,2.5);return true
   }
-  if(toy&&!guide){
-   toy.from=moving?p.clone():new T.Vector3(-.72,2.55,2.5)
-   toy.elapsed=0;toy.speed=T.MathUtils.clamp(speed,-6,6)
-  }
   action(['cloth','comb'].includes(id)?'wash':id==='duck'?'hi':'joy')
-  window.used(id)
+  window.used(id,place)
   return true
  }
  for(let i=0;i<8;i++)models['medal'+i].userData.id=i
@@ -391,6 +495,14 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  }
  function animate(t,dt,night,side,arms,base){
   together(t,dt,night,arms,base)
+  for(let i=returning.length-1;i>=0;i--){
+   const item=returning[i],u=Math.min(1,(item.age+=dt)/.42)
+   const end=right.localToWorld(new T.Vector3(-.72,2.2,.77))
+   item.model.position.lerpVectors(item.start,end,u*u*(3-2*u))
+   item.model.position.y+=Math.sin(u*Math.PI)*1.07
+   item.model.scale.setScalar(1-u*u)
+   if(u===1||side!==0){item.model.removeFromParent();returning.splice(i,1)}
+  }
   const now=new Date()
   const m=now.getMinutes()+now.getSeconds()/60
   minute.rotation.z=-tau*m/60
@@ -404,6 +516,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   }
   bell.position.copy(bow.position);bell.scale.copy(bow.scale)
   for(const o of props){
+   if(o.placed)o.shade.visible=o.loose.visible=!o.onFurniture||side===0
    if(!o.from)continue
    const f=Math.min(1,(o.elapsed+=dt)/.83)
    const obj=o.loose
@@ -433,5 +546,5 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   pet.rotation.y+=turn*.19
   if(aim)head.rotation.z+=.16*Math.sin(t*9)
  }
- return {sync,away,take,pickUp,animate,models,down,move,up,dial,frame,focus:x=>{coach=x},awake:()=>coach||held||guide}
+ return {sync,layout:arrange,away,take,pickUp,animate,models,down,move,up,dial,frame,focus:x=>{coach=x},awake:()=>coach||held||guide}
 }

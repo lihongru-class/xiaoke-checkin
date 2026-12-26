@@ -422,6 +422,8 @@ const nightMode=()=>document.body.dataset.night==='true'
 const petName=()=>s.profile?.petName||'小橘'
 const stars=n=>iconHTML('⭐')+' '+n
 const progress=()=>s.wish?Math.max(0,Math.min(s.wish.goal,count(s)-s.wish.start)):0
+const placeNames={floor:'地上',table:'圆桌上',top:'柜顶',upper:'上层',lower:'下层',box:'箱里'}
+const placed=loc=>loc==='floor'||Boolean(loc&&typeof loc==='object'&&placeNames[loc.surface])
 function render(){
  syncNight()
  today=s.days[day()]??={done:[],alerts:[]}
@@ -437,9 +439,9 @@ function render(){
  $('#tasks').innerHTML=glyph('check')+'<span>今日任务</span><b>'+n+'/'+all.length+'</b>'
  $('#quickClock').innerHTML=glyph('clock')+(s.timer?'<span id="miniTime">'+mmss(left(s.timer))+'</span>':'<span>专注</span>')
  $('#quickClock').classList.toggle('ticking',!!s.timer)
- updateRoom(all,today.done,s.timer)
+ updateRoom(all,today.done)
  homeState({places:s.places,equipped:s.equipped,owned:s.owned,medals:s.medals,hooks:s.hooks,wish:s.wish,progress:progress(),guide:tutorial})
- document.body.dataset.loose=Object.values(s.places).includes('floor')?'yes':'no'
+ document.body.dataset.loose=Object.values(s.places).some(placed)?'yes':'no'
  document.body.dataset.holding=holding
  const remaining=all.length-n
  const untilBed=nextOccurrence(new Date(),bedtime.off)-Date.now()
@@ -447,7 +449,7 @@ function render(){
  review.hidden=!!(tutorial||holding||s.timer||!remaining||!bedtime.enabled||nightMode()||untilBed>3600000)
  review.innerHTML=glyph('calendar')+' 还有 '+remaining+' 件没记'
 
- $('#hint').textContent=holding?'拖到小猫身边，或点点小猫':s.timer?(ready()?'时间到了，点时钟吧':'我在这里陪你'):document.body.dataset.loose==='yes'?'把玩具拖回箱子吧':n===all.length&&n?'今天真棒！摸摸我吧':'摸摸我的小脑袋吧'
+ $('#hint').textContent=holding?'拖到小猫身边，或点点小猫':s.timer?(ready()?'时间到了，点时钟吧':'我在这里陪你'):document.body.dataset.loose==='yes'?'点一下收好，拖一拖挪位置':n===all.length&&n?'今天真棒！摸摸我吧':'摸摸我的小脑袋吧'
  save()
 }
 import recordings from './voices.json'
@@ -485,7 +487,7 @@ function markGuide(){
  const layer=$('#guide-mark')
  layer.hidden=!tutorial
  if(!tutorial){layer.innerHTML='';return}
- const {head,comb}=guideTargets()
+ const {head,comb,calendar}=guideTargets()
  const areas=[]
  function circle({x,y,r}){areas.push('<circle cx="'+x+'" cy="'+y+'" r="'+r+'"/>')}
  function box(el){
@@ -506,6 +508,7 @@ function markGuide(){
    line='M'+x+' '+y+' q -5 '+(dy-15)+' '+dx+' '+dy+' l -16 -13 m 16 13 l -15 10'
   }
  }else if(tutorial<5){
+  if(tutorial===3)circle(calendar)
   const {x,y}=box($('.learn'))
   line='M'+(x-41)+' '+(y-77)+' q 44 10 41 62 m -14 -19 q 10 10 14 19 l 14 -20'
  }
@@ -531,12 +534,12 @@ function guide(step){
  const [title,note,line]=[
   [],['摸摸我的小脑袋','轻轻摸一摸圈里的小猫','再摸摸我的小脑袋吧！'],
   ['帮我梳梳毛','按住小木梳，沿箭头拖到我的头上','再摸摸我的小脑袋吧！'],
-  ['找到今天的好习惯','点亮起的任务板，勾勾打卡，时钟计时','点星星做任务，点小猫一起玩！'],
+  ['找到今天的好习惯','点挂历或下方的对勾打卡，点时钟计时','点星星做任务，点小猫一起玩！'],
   ['做好一件事，收获星星','已做完的事可以一起补卡。点小商店看看奖励','今天想先做什么呀？点一下图片吧。'],
-  ['这是我们的百宝柜','玩具可以一直玩。玩好后，拖回右边的箱子吧！','选一个喜欢的东西吧']
+  ['这是我们的百宝柜','拖一拖摆放，轻点放下的玩具就能收好！','选一个喜欢的东西吧']
  ][step]
  $('#guide').innerHTML='<small>小屋初体验　'+step+' / 5</small><strong>'+title+'</strong><span>'+note+'</span>'+btn('guideNext',step===5?'开始玩':step===1?'摸摸它':step===2?'梳一梳':step===3?'去任务板':'看看百宝柜','primary')+(step===5?'':btn('guideEnd','跳过','skip'))
- goRoom(step===4?2:0)
+ goRoom(0)
  if(step===1)action('hi')
  if(step===2)playWith('comb')
  if(step===3)$('#tasks').classList.add('learn')
@@ -581,7 +584,7 @@ window.pat=(part='head')=>{
  if(!night)action(motion)
  interact('pat',1,night?'呼噜呼噜…':line,!night&&recordings[line]?line:'')
 }
-window.used=id=>{
+window.used=(id,location)=>{
  if(tutorial===2){action('joy');guide(3);return}
  if(tutorial||!available(s,id))return
  const c=catalog.find(x=>x.id===id)
@@ -593,26 +596,27 @@ window.used=id=>{
   action('hi');toast(c.tab===2?'好看吗？':'小屋焕然一新啦','好看吗？')
   finishPlay()
  }else{
-  s.places[id]='floor'
+  s.places[id]=placed(location)?location:'floor'
   finishPlay()
   if(c.tab===1)interact('brush',2,'好舒服呀','好舒服呀，再梳一下嘛。')
   else interact('play',2,'接住啦！','接住啦！')
  }
 }
-window.onTable=id=>{
- if(!holding||id!==holding||tutorial||!available(s,id))return
- delete s.places[id]
+window.placeToy=(id,location)=>{
+ if(id!==holding||tutorial||!available(s,id)||!placed(location))return
+ s.places[id]=location
  finishPlay()
- toast('摆回圆桌啦','')
+ if(!today.tidy)toast('轻点收好，拖动换位置','')
 }
+window.cancelToy=()=>finishPlay()
 window.tidy=id=>{
  if(!holding||id!==holding||tutorial)return
  const c=catalog.find(c=>c.id===id)
  if(!c||c.tab>1||!available(s,id))return
- const loose=s.places[id]==='floor'
+ const loose=placed(s.places[id])
  s.places[id]='box'
  finishPlay()
- if(loose)interact('tidy',1,'收拾好啦，谢谢你！','')
+ if(loose)interact('tidy',1,'收拾好啦，谢谢你！','收到啦！')
  else toast('放进玩具箱啦','')
 }
 function finishPlay(){
@@ -807,10 +811,10 @@ function manage(){
 function toyBox(){
  const body=catalog.map((c,i)=>{
   if(c.tab>1||!available(s,c.id))return ''
-  const place={floor:'地上',box:'箱里'}[s.places[c.id]]||'桌上'
+  const loc=s.places[c.id],place=placeNames[loc?.surface||loc]||'圆桌上'
   return card('use:'+i,iconHTML(c.id),c.name,place+' · 拿起来','mine')
  }).join('')
- page('care','玩具箱','','<p>点一下拿出来，拖给小猫或摆回圆桌</p><div class="grid shelves">'+body+'</div><small>把地上的玩具拖回箱子，让小屋更整齐</small>')
+ page('care','玩具箱','','<p>拿出来后，点地面、圆桌或柜子摆放</p><div class="grid shelves">'+body+'</div><small>轻点放下的玩具收好，按住拖动就能换位置</small>')
 }
 function shop(tab=section){
  section=tab
@@ -842,7 +846,7 @@ function medals(){
  const n=count(s),l=rank(s)
  page('history','我的荣誉墙','看看我们一起完成了多少任务','<p>Lv.'+l+'　累计完成 '+n+' 件事'+(levels[l]?' · 还差 '+(levels[l]-n)+' 件升级':'')+'</p><div class="medals">'+badges.map((x,i)=>btn('badge:'+i,iconHTML('medal'+i)+'<small>'+x+'</small>',s.medals[i]?'':'locked')).join('')+'</div><p>'+btn('wish','许愿瓶')+' '+btn('close',Object.keys(s.medals).length?'看看墙上':'回小屋','primary')+'</p><details><summary>打卡日历</summary>'+Object.entries(s.days).reverse().filter(([,d])=>d.done.length).map(([k,d])=>'<p>'+esc(k)+' · '+d.done.length+' 件</p>').join('')+'</details>')
 }
-function run(code){
+function run(code,fromRoom=false){
 let [a,num]=code.split(':'),i=+num,t=s.tasks[i]
 
 
@@ -954,15 +958,15 @@ case 'pay':
 case 'use':{
  const c=catalog[i]
  if(!c||!available(s,c.id))return
- finishPlay();close();goRoom(0)
+ finishPlay();close();if(!fromRoom)goRoom(0)
  if(s.equipped.includes(c.id)){
   s.equipped=s.equipped.filter(x=>x!==c.id)
   if(c.id==='hat')s.hat=false
  }else if(c.tab===3)window.used(c.id)
  else{
   holding=c.id;playWith(holding);$('#returnToy').hidden=false
-  $('#returnToy').textContent=c.tab===2?'取消':'放回箱子'
-  toast(c.tab===2?'点点我，帮我戴上吧':'拖给我玩，拖回箱子收好',c.id==='ball'?'来接球吧！':'')
+  $('#returnToy').innerHTML=c.tab===2?'取消':iconHTML('basket')+' 收好'
+  if(!fromRoom)toast(c.tab===2?'点点我，帮我戴上吧':'点空地摆放，拖给小猫玩',c.id==='ball'?'来接球吧！':'')
  }
  break}
 case 'putAway':if(catalog.some(c=>c.id===holding&&c.tab<2))window.tidy(holding);else finishPlay();break
@@ -989,8 +993,9 @@ case 'del':
 }
 render()}
 window.roomTap=code=>{
+ if(tutorial===3&&code==='tasks')return guide(4)
  if(tutorial)return
- if(code.startsWith('pickup:'))return run('use:'+catalog.findIndex(c=>c.id===code.split(':')[1]))
+ if(code.startsWith('pickup:'))return run('use:'+catalog.findIndex(c=>c.id===code.split(':')[1]),true)
 
  run(code)
 }
