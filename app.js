@@ -7,7 +7,7 @@ import {upgradeStarter,catalog,levels,count,rank,available,habits,badges,award,p
 import {guideTargets,playWith,homeState,companion,putAway} from './scene.js'
 import {decorate,iconHTML} from './pictures.js'
 import {art,sparks} from './design.js'
-import {action,dress,goRoom,updateRoom,setNight} from './scene.js'
+import {action,dress,goRoom,turnRoom,updateRoom,setNight} from './scene.js'
 import cloudbase from '@cloudbase/js-sdk'
 const CLOUDBASE_ENV_ID=typeof __CLOUDBASE_ENV_ID__==='string'?__CLOUDBASE_ENV_ID__:''
 const CLOUDBASE_REGION=typeof __CLOUDBASE_REGION__==='string'?__CLOUDBASE_REGION__:'ap-shanghai'
@@ -997,21 +997,21 @@ window.roomTap=code=>{
 document.addEventListener('click',e=>{
  const turn=e.target.closest('[data-side]')
  if(turn){
-  if(tutorial)return
-  if(turn.dataset.go==='care'){
-   if(holding&&catalog.some(c=>c.id===holding&&c.tab<2))return window.tidy(holding)
-   if(holding)finishPlay()
-   return run('care')
-  }
-  if(holding)finishPlay()
-  if(+turn.dataset.go===1&&!Object.keys(s.medals).length)return medals()
-  return goRoom(+turn.dataset.go)
+  if(!tutorial&&!holding)turnRoom(Number(turn.dataset.side))
+  return
  }
  const b=e.target.closest('[data-a]')
  if(!b)return
  if(tutorial&&b.id!=='sound'&&guideClick(b))return
  if(holding&&!['putAway','sound','night'].includes(b.dataset.a))finishPlay()
  run(b.dataset.a)
+})
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey||e.repeat||tutorial||holding||dlg.open||$('#story-intro'))return
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault()
+  turnRoom(e.key==='ArrowLeft'?-1:1)
+ }
 })
 $('#homeKey').innerHTML=iconHTML('🏠')+'<span>小屋</span>'
 nightButton.innerHTML=art('moon')

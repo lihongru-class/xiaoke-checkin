@@ -65,6 +65,34 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  copy(right,'basket',-.72,1.74,.14)
  copy(right,'basket',.72,.27,.14)
  target(right,'care')
+ // Fourth wall: the whole cabinet opens the same toy box as the small bedside unit.
+ const cabinet=group(sides[3],0,0,-6.76)
+ shadow(cabinet,0,.02,0,8,2.6)
+ box(cabinet,'#b77850',0,2.2,-.73,6.52,4.12,.2)
+ for(const x of [-3.25,3.25])box(cabinet,wood,x,2.2,0,.27,4.36,1.76,.11)
+ for(const y of [.28,2.18,4.16])box(cabinet,wood,0,y,0,6.86,.23,1.82,.1)
+ box(cabinet,'#ffcf92',0,4.29,0,7.12,.24,1.93,.12)
+ for(let j=-1;j<=1;j++){
+  const bin=copy(cabinet,'basket',j*2.08,.41,.04,1.34)
+  bin.children[0].material=new T.MeshStandardMaterial({color:[teal,'#ee9372',blue][j+1]})
+ }
+ copy(cabinet,'duck',-1.95,3.02,.14,1.53)
+ copy(cabinet,'ball',1.95,3.04,.05,1.6)
+ for(const [x,y,color] of [[-.42,2.7,pink],[.42,2.7,mint],[0,3.46,gold]]){
+  box(cabinet,color,x,y,.12,.78,.76,.81,.1)
+  star(cabinet,x,y,.54,.15)
+ }
+ const rainbow=group(cabinet,0,4.41,-.06)
+ for(let j=0;j<4;j++){
+  const band=new T.Mesh(new T.TorusGeometry(1.38-j*.29,.156,10,32,Math.PI),new T.MeshStandardMaterial({color:[red,'#ffbe68',mint,blue][j]}))
+  rainbow.add(band)
+ }
+ for(const sign of [-1,1]){
+  for(let i=-1;i<=1;i++)ball(cabinet,ivory,sign*1.31+i*.37,4.53,.17,.41,i?.28:.48,.32)
+  star(cabinet,sign*2.56,4.78,0,.36)
+ }
+ target(cabinet,'care')
+ plant(sides[3],4.44,-6.27)
  // Table coordinates and landing spots are separate to keep every toy reachable.
  const slots={
   comb:[-.55,1.42,.67,.95,-.94,-.26,-2.53,.54,3.05],

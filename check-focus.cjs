@@ -106,3 +106,43 @@ async function checkStory(){
  console.log('PASS story navigation with loaded and failed illustrations')
 }
 checkStory().catch(e=>{console.error(e);process.exitCode=1})
+
+// Exercise the production camera and pointer handlers with a renderer-free canvas.
+function checkOrbit(){
+ const assert=require('node:assert/strict')
+ const src=require('node:fs').readFileSync('scene.js','utf8')
+ const camera=src.slice(src.indexOf('let yaw='),src.indexOf('function petPart('))
+  .replace("import {picture} from './pictures.js'",'').replaceAll('export function','function')
+ const handlers=src.slice(src.indexOf('canvas.onpointerdown'),src.indexOf('const heartCanvas'))
+ const noop=()=>{},canvas={setPointerCapture:noop},dataset={}
+ const ctx={window:{pat:noop},performance,PI:Math.PI,canvas,viewportWidth:390,viewportHeight:844,finger:null,roomNight:false,
+  T:{DirectionalLight:class{position={copy:noop}},MathUtils:{clamp:(v,l,h)=>Math.max(l,Math.min(v,h))}},
+  scene:{add:noop},sides:[],smooth:()=>0,cam:{position:{set:noop},lookAt:noop,updateProjectionMatrix:noop},
+  document:{body:{dataset},querySelectorAll:()=>[],querySelector:()=>null},
+  toysRoom:{down:noop,pickUp:noop,move:noop,up:noop},petPart:()=>'',pick:noop,stroke:noop}
+ const api=require('node:vm').runInNewContext(camera+handlers+'\n;({orbit,turnRoom,goRoom,angle:()=>destination/turn})',ctx)
+ const check=index=>{api.orbit(5);assert.equal(dataset.view,index)}
+ function swipe(dx){
+  const e={isPrimary:true,button:0,pointerId:1,clientX:190,clientY:280}
+  canvas.onpointerdown(e)
+  e.clientX+=dx
+  canvas.onpointermove(e);api.orbit(.01)
+  canvas.onpointerup(e);canvas.onlostpointercapture(e)
+ }
+ check(0)
+ for(const d of [-1,1]){
+  for(let i=1;i<=12;i++){swipe(d*132);check((i*d+12)%4)}
+  for(let i=1;i<=8;i++){api.turnRoom(d);check((8-i*d)%4)}
+ }
+ swipe(18);check(0)
+ swipe(-86);check(3)
+ const before=api.angle()
+ api.goRoom(0);assert.ok(Math.abs(api.angle()-before)<=1.01);check(0)
+ for(let i=0;i<4;i++)api.turnRoom(-1)
+ check(0)
+ ctx.petPart=()=> 'head'
+ swipe(162);check(1)
+ dataset.guide=1;swipe(-155);check(1)
+ console.log('PASS continuous left/right rotation, short drags, home, fast taps, kitten and guide')
+}
+checkOrbit()

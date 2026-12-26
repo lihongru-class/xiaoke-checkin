@@ -54,13 +54,15 @@ label{font-size:14px;display:block;text-align:left;flex:1}
 </style>
 <header><button class=pill id=profile data-a="history"></button><button class=pill id=money data-a="purse" aria-label="星星账本"></button><button id=sound aria-label="语音" data-a="sound"></button><button id="night" data-a="night" aria-label="夜晚模式" aria-pressed="false"></button><button data-a="parent" aria-label="家长设置">⚙️</button></header>
 <button id="review" data-a="batch" hidden></button><div id=hint></div><div id=toast role=status></div>
-<nav aria-label="转动小屋">
-<button data-side="-1"><b>‹</b><span>荣誉墙</span></button>
+<div role="group" aria-label="转动小屋" class="room-turns">
+<button data-side="-1" aria-label="向左转到荣誉墙"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button>
+<button data-side="1" aria-label="向右转到玩具柜"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+</div>
+<nav aria-label="小屋菜单">
 <button data-a="home" id="homeKey" aria-label="回小屋"></button>
 <button id="tasks" data-a="tasks"></button>
 <button id="quickClock" data-a="clock" aria-label="专注计时"></button>
 <button data-a="store" aria-label="商城"><i></i></button>
-<button data-side="1"><span>玩具箱</span><b>›</b></button>
 </nav>
 <div id="guide-mark" hidden></div>
 <section id="guide" aria-live="polite" hidden></section>

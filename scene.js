@@ -565,21 +565,25 @@ function stroke(e){
 }
 let yaw=0,destination=0,drag=null
 const turn=PI/2
-import {picture,iconHTML} from './pictures.js'
-const roomIcons=['cat','medal0','⭐','basket']
-const roomNames=['回家','荣誉墙','任务','玩具箱']
-// Left and right follow the child's view. The box is a shortcut, not a fourth wall.
-const neighbors=[[1,3],[2,0],[1,0]]
+import {picture} from './pictures.js'
+const roomNames=['小屋','荣誉墙','任务板','玩具柜']
+const roomAt=step=>((step%4)+4)%4
 let current=-1
 const fill=new T.DirectionalLight(0xfff9ed,0)
 scene.add(fill)
+// Keep the camera angle continuous. Only wrap the index used to choose a wall.
 export function goRoom(n){
- destination=n*turn
+ const here=yaw/turn
+ destination=(n+4*Math.round((here-n)/4))*turn
+}
+export function turnRoom(side){
+ if(drag||finger!==null)return
+ destination=(Math.round(destination/turn)-side)*turn
 }
 function orbit(dt){
- yaw+=(destination-yaw)*(drag?1:1-Math.exp(-dt*8))
+ yaw+=(destination-yaw)*(drag?.moving?1:1-Math.exp(-dt*9))
  const near=Math.round(yaw/turn)
- const idx=(near%4+4)%4
+ const idx=roomAt(near)
  const focus=smooth(1-Math.cos(yaw),0,.95)
  const height=(viewportHeight>viewportWidth*1.48?2.15:2.62)+(viewportHeight>viewportWidth*1.48?2.49:2.02)*focus
  const elevation=.30+.24*focus
@@ -606,10 +610,9 @@ function orbit(dt){
   current=idx
   document.body.dataset.view=idx
   for(const b of document.querySelectorAll('[data-side]')){
-   const j=neighbors[idx][b.dataset.side==='-1'?0:1]
-   b.querySelector('span').innerHTML=iconHTML(roomIcons[j])+'<em>'+roomNames[j]+'</em>';b.setAttribute('aria-label',roomNames[j])
-   b.dataset.go=j===3?'care':j
-   b.querySelector('b').hidden=j===3
+   const side=Number(b.dataset.side)
+   const name=roomNames[roomAt(idx-side)]
+   b.setAttribute('aria-label',(side<0?'向左转到':'向右转到')+name)
   }
  }
  const overlay=document.querySelector('#hint')
@@ -647,33 +650,42 @@ canvas.onpointerdown=e=>{
  if(toysRoom.down(e,current))return
  if(current===0&&!Number(document.body.dataset.guide)&&toysRoom.pickUp(e))return
  touchPart=petPart(e)
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,anchor:Math.round(destination/turn),moving:false,body:touchPart}
+ canvas.setPointerCapture(e.pointerId)
  if(touchPart==='head'||touchPart==='cheek'){
   finger=e.pointerId
-  canvas.setPointerCapture(finger)
   stroke(e)
- }else{
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:yaw,moving:false,body:touchPart}
-  canvas.setPointerCapture(e.pointerId)
  }
+}
+function trackTurn(e){
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+ // Short strokes still pet the kitten. A deliberate sideways sweep turns the room.
+ const threshold=drag.body?Math.min(105,viewportWidth*.22):8
+ if(!drag.moving&&Math.abs(dx)>threshold&&Math.abs(dx)>Math.abs(dy)*1.2&&!Number(document.body.dataset.guide)){
+  drag.moving=true
+  drag.start=yaw
+  finger=null
+ }
+ if(drag.moving){
+  const travel=Math.min(450,viewportWidth*.62)
+  destination=drag.start+T.MathUtils.clamp(dx/travel,-1,1)*turn
+ }else if(finger===e.pointerId)stroke(e)
 }
 canvas.onpointermove=e=>{
  if(toysRoom.move(e))return
- if(finger===e.pointerId)return stroke(e)
- if(!drag||drag.id!==e.pointerId)return
- const dx=e.clientX-drag.x
- if(!drag.body&&!Number(document.body.dataset.guide)&&Math.abs(dx)>7)drag.moving=true
- if(drag.moving)destination=T.MathUtils.clamp(drag.angle+dx*turn/Math.min(480,viewportWidth*.62),0,2*turn)
+ if(drag?.id===e.pointerId)trackTurn(e)
 }
 canvas.onpointerup=e=>{
  if(toysRoom.up(e))return
- if(finger===e.pointerId){window.pat(touchPart);return}
  if(!drag||drag.id!==e.pointerId)return
+ trackTurn(e)
  const d=drag;drag=null
  if(d.moving){
-  const delta=destination-d.angle
-  const steps=Math.round(destination/turn)
-  destination=T.MathUtils.clamp(Math.abs(delta)>.34&&steps===Math.round(d.angle/turn)?steps+Math.sign(delta):steps,0,2)*turn
- }else if(Math.abs(e.clientY-d.y)<12){
+  const dx=e.clientX-d.x
+  const step=Math.abs(dx)>=Math.min(65,viewportWidth*.12)?Math.sign(dx):0
+  destination=(d.anchor+step)*turn
+ }else if(finger===e.pointerId)window.pat(touchPart)
+ else if(Math.abs(e.clientY-d.y)<12){
   if(d.body){if(lie>.4)action('wake');else window.pat(d.body)}
   else pick(e)
  }
