@@ -1,7 +1,7 @@
-import {rank,available} from './habits.js'
+import {rank,available,count} from './habits.js'
 import {post} from './journal.js'
 
-export const release='1.1'
+export const release='1.2'
 export const menu=[
  {icon:'🍎',name:'苹果',level:1,cost:5,line:'苹果脆脆的，真好吃！'},
  {icon:'🥛',name:'猫咪奶',level:2,cost:8,line:'牛奶真香呀！'},
@@ -35,4 +35,25 @@ export function care(s,key,date){
  const d=state.history[date]??={}
  d[key]=(d[key]||0)+1
  return true
+}
+
+// Milestone tickets are derived from check-ins. The album is the receipt.
+// Undoing and repeating a check-in cannot pay for an extra surprise.
+export const surprises=[
+ {id:'bear',icon:'🧸',name:'小熊抱抱',move:'挥挥爪'},
+ {id:'star',icon:'⭐',name:'流星糖',move:'转圈跳'},
+ {id:'song',icon:'🎵',name:'蓝调音符',move:'摇尾舞'},
+ {id:'blossom',icon:'🌸',name:'樱花糖',move:'鞠个躬'},
+ {id:'ball',icon:'⚽',name:'小旋风',move:'蹦蹦跳'},
+ {id:'keys',icon:'🎹',name:'口袋钢琴',move:'弹钢琴'}
+]
+export const collection=s=>s.book.collection||[]
+export const chances=s=>Math.max(0,Math.min(surprises.length,Math.floor(count(s)/5))-collection(s).length)
+export function draw(s){
+ if(!chances(s))return
+ const pool=surprises.filter(x=>!collection(s).includes(x.id))
+ const pick=pool[Math.floor(Math.random()*pool.length)]
+ s.book.collection??=[]
+ s.book.collection.push(pick.id)
+ return pick
 }

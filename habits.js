@@ -15,7 +15,7 @@ export const habits=()=>[['🪥','认真刷牙',2,'07:10'],['shirt','自己穿�
 export const badges=['勇敢第一步','美好的一天','第一份礼物','闪闪发光','整理小达人','温柔小主人','坚持小勇士','心愿成真']
 export function award(s,date){
  const n=count(s),tidy=s.tasks.filter(t=>t.icon==='🧸').map(t=>t.id),days=Object.values(s.days)
- const conditions=[n,s.days[date]?.bonus,s.owned.length,n>=10,days.filter(d=>d.done.some(id=>tidy.includes(id))).length>=7,days.filter(d=>d.brush||d.pat).length>=7,n>=50,s.wish?.fulfilled]
+ const conditions=[n,s.days[date]?.bonus,s.owned.length,n>=10,days.filter(d=>d.done.some(id=>tidy.includes(id))).length>=7,Object.keys(s.days).filter(k=>s.days[k].brush||s.days[k].pat||s.book?.care?.history?.[k]).length>=7,n>=50,s.wish?.fulfilled]
  const earned=[]
  conditions.forEach((ok,i)=>{if(ok&&!s.medals[i]){s.medals[i]=date;earned.push(i)}})
  return earned

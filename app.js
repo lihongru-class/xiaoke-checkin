@@ -1,4 +1,4 @@
-import {release,menu,pantry,stock,restock,care} from './growth.js'
+import {release,menu,pantry,stock,restock,care,draw,surprises,collection,chances} from './growth.js'
 import {listFor,planned,shift,initBook,remember,post,settle,reverse,active,realLimit,begin,logTime,left} from './journal.js'
 import focusCSS from './focus.css'
 const focusStyle=document.createElement('style')
@@ -449,7 +449,7 @@ function render(){
  $('#quickClock').innerHTML=glyph('clock')+(s.timer?'<span id="miniTime">'+mmss(left(s.timer))+'</span>':'<span>专注</span>')
  $('#quickClock').classList.toggle('ticking',!!s.timer)
  updateRoom(all,today.done)
- homeState({places:s.places,equipped:s.equipped,owned:s.owned,medals:s.medals,hooks:s.hooks,wish:s.wish,progress:progress(),guide:tutorial})
+ homeState({level:l,places:s.places,equipped:s.equipped,owned:s.owned,medals:s.medals,hooks:s.hooks,wish:s.wish,progress:progress(),guide:tutorial})
  document.body.dataset.loose=Object.values(s.places).some(placed)?'yes':'no'
  document.body.dataset.holding=holding
  const remaining=all.length-n
@@ -681,7 +681,7 @@ function grant(ids,source='quick',adult=false,k=boardDate){
  const items=pending(k).filter(t=>ids.includes(t.id))
  if(!items.length)return tasks()
  if(!adult&&(k!==day()||items.some(t=>t.adult)))return gate(()=>grant(ids,source,true,k))
- const before=rank(s),old=progress(),res=settle(s,k,ids,source,adult)
+ const tickets=chances(s),before=rank(s),old=progress(),res=settle(s,k,ids,source,adult)
  if(!res)return tasks()
  if(s.timer&&((s.timer.date===k&&ids.includes(s.timer.id))||source==='link')){
   logTime(s,day())
@@ -692,6 +692,7 @@ function grant(ids,source='quick',adult=false,k=boardDate){
  render()
  const full=s.wish&&old<s.wish.goal&&progress()===s.wish.goal
  page('win','做到了！','打卡成功！','<div class="trophy">'+iconHTML(res.bonus?'medal1':items[0].icon)+'</div><div class="gain">'+iconHTML('⭐')+' +'+res.value+'</div><p>'+esc(items.length===1?items[0].name:'一次完成 '+res.n+' 件事')+(res.bonus?' · 含全勤 +'+res.bonus:'')+'</p>'+
+ (chances(s)>tickets?btn('surprise',iconHTML('🎟️')+' 扭蛋 +'+(chances(s)-tickets)):'')+
  (rank(s)>before?'<strong>升级啦！ Lv.'+rank(s)+'</strong>':'')+(full?btn('wish','许愿瓶满啦'):'')+(earned.length?btn('history',iconHTML('medal0')+' 新勋章'):'')+
  '<div class="row">'+btn('home',iconHTML('🏠')+' 回小屋')+btn(k===day()?'tasks':'dates',glyph('check')+' '+(k===day()?'今日任务':'日历'),'primary')+'</div>')
  if(!nightMode()&&!matchMedia('(prefers-reduced-motion:reduce)').matches)sparks(dlg)
@@ -826,7 +827,7 @@ function toyBox(){
  page('care','玩具箱','','<p>拿出来后，点地面、圆桌或柜子摆放</p><div class="grid shelves">'+body+'</div><small>轻点放下的玩具收好，按住拖动就能换位置</small>')
 }
 function familyBar(){
- return '<div class="familyBar">'+btn('feed',iconHTML('fridge')+' 小冰箱')+btn('groom',iconHTML('🫧')+' 护理')+'</div>'
+ return '<div class="familyBar">'+btn('feed',iconHTML('fridge')+' 小冰箱')+btn('groom',iconHTML('🫧')+' 护理')+btn('surprise',iconHTML('machine')+' 扭蛋'+(chances(s)?' ×'+chances(s):''))+'</div>'
 }
 const careKeys=['comb','cloth','bath']
 function caring(tab){
@@ -861,10 +862,46 @@ function careNow(i,feeding){
  if(feeding)toast(line)
  else interact(key==='bath'?'wash':'brush',2,line,line)
 }
+function surprise(){
+ const n=chances(s),got=collection(s).length,total=surprises.length
+ const need=(got+1)*5-count(s),full=got===total
+ const note=full?'全套收齐啦！去图鉴点一点，看小猫表演。':
+  n?'每完成 5 件任务送一次，扭蛋不花星星。':'再完成 '+need+' 件任务，就能免费扭一次。'
+ const dots=Array.from({length:5},(_,i)=>'<i class="'+(i<(n||full?5:5-need)?'lit':'')+'"></i>').join('')
+ page('surprise','小橘的惊喜','',
+  '<div class="capsuleStage"><div class="ticket">'+iconHTML('🎟️')+' × '+n+'</div>'+
+   btn(n?'spin':full?'album':'tasks',iconHTML('machine'),'dispenser')+
+   '<div class="pips">'+dots+'</div></div><p>'+note+'</p>'+
+  '<div class="row">'+btn('album',iconHTML('📖')+' 图鉴 '+got+'/'+total)+
+   btn(n?'spin':full?'home':'tasks',n?'扭一次':full?'回小屋':glyph('check')+' 今日任务','primary')+'</div>')
+ dlg.querySelector('.dispenser').setAttribute('aria-label',n?'转动扭蛋机':full?'打开图鉴':'查看任务')
+}
+function spin(){
+ if(mode!=='surprise')return
+ const gift=draw(s)
+ if(!gift)return surprise()
+ save()
+ const i=surprises.indexOf(gift)
+ page('opened','收到了！','',
+  '<div class="capsuleStage reveal">'+iconHTML(gift.icon)+'</div><h3>'+gift.name+'</h3>'+
+  '<p>新动作 · '+gift.move+'　'+collection(s).length+'/'+surprises.length+'</p>'+
+  '<div class="row">'+btn('album',iconHTML('📖')+' 图鉴')+btn('perform:'+i,iconHTML('cat')+' 看表演','primary')+'</div>')
+}
+function album(){
+ const got=collection(s)
+ const grid=surprises.map((gift,i)=>got.includes(gift.id)?
+  card('perform:'+i,iconHTML(gift.icon),gift.name,'▶ '+gift.move,'found'):
+  card('surprise','？','未发现','去扭蛋','mystery')).join('')
+ page('album','惊喜图鉴 '+got.length+'/'+surprises.length,'',
+  '<div class="stickerGrid">'+grid+'</div><p>点亮的图案可以让小猫表演</p>'+
+  btn('surprise',iconHTML('machine')+' 扭蛋机 · '+chances(s),'primary'))
+}
 function shop(tab=section){
  section=tab
- const labels=['玩具','打理','打扮','装饰','照顾']
- const body=tab===4?card('feed',iconHTML('fridge'),'小冰箱','喂点心')+card('groom',iconHTML('🫧'),'护理','照顾小猫')+card('visitCare',iconHTML('duck'),'照顾区','去看看'):catalog.map((c,i)=>{
+ const labels=['玩具','打理','打扮','装饰','乐园']
+ const body=tab===4?card('feed',iconHTML('fridge'),'小冰箱','喂点心')+card('groom',iconHTML('🫧'),'护理','照顾小猫')+card('visitCare',iconHTML('duck'),'照顾区','去看看')+
+  card('surprise',iconHTML('machine'),'扭蛋机',rank(s)<2?'Lv.2 解锁':'免费 × '+chances(s))+
+  card('album',iconHTML('📖'),'惊喜图鉴',collection(s).length+'/'+surprises.length):catalog.map((c,i)=>{
   if(c.tab!==tab)return ''
   const own=available(s,c.id),on=s.equipped.includes(c.id)
   return card(own?'use:'+i:'buy:'+i,iconHTML(c.icon||c.id),c.name,own?c.id==='bath'?'洗澡':on?'已放好 · 收起':c.tab===2?'试穿':c.tab===3?'布置':'拿起来':rank(s)<c.level?'Lv.'+c.level+' 解锁':stars(c.cost),own?'mine':'')
@@ -989,6 +1026,14 @@ case 'up':case 'down':{
  return
 }
 case 'feed':case 'groom':return caring(a)
+case 'surprise':return surprise()
+case 'album':return album()
+case 'spin':return spin()
+case 'perform':{
+ const item=surprises[i]
+ if(!item||!collection(s).includes(item.id))return
+ finishPlay();close();goRoom(0);action('show-'+item.id);toast(item.move+'！');return
+}
 case 'visitCare':close();return goRoom(2)
 case 'order':return orderFood(i)
 case 'restock':

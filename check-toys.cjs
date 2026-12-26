@@ -2,7 +2,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const source=fs.readFileSync('scene.js','utf8')
  .replace(/r=new T.WebGLRenderer\(.*$/m,'r=renderer')+
- '\nexport {scene,cam,orbit,resize,calendar,right,left,head,toysRoom}'
+ '\nexport {scene,cam,orbit,resize,calendar,right,left,head,toysRoom,fridge,machine,washstand,shelf}'
 const js=require('esbuild').buildSync({stdin:{contents:source,resolveDir:process.cwd()},format:'cjs',bundle:true,write:false}).outputFiles[0].text
 const noop=()=>{},ctx=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop})
 const canvas={style:{},clientWidth:390,clientHeight:844,setPointerCapture:noop,getBoundingClientRect(){return {width:this.clientWidth,height:this.clientHeight,left:0,top:0}}}
@@ -39,7 +39,17 @@ function drag(start,end=start,cancel=false){
 const toy=()=>scene.children.find(o=>o.isGroup&&o.visible&&o.children[0]?.geometry===api.toysRoom.models.comb.children[0].geometry)
 for(const [width,height] of [[390,844],[1280,720],[844,390]]){
  canvas.clientWidth=width;canvas.clientHeight=height
- state.places={};sync()
+ state.places={};state.level=1;state.equipped=[];sync()
+ assert.ok(!api.machine.visible&&!api.shelf.visible)
+ api.goRoom(2);paint()
+ assert.equal(drag(pos(api.fridge,0,3,.94)),'feed')
+ assert.equal(drag(pos(api.washstand,0,1.21,1)),'groom')
+ state.level=2;sync();api.goRoom(3);paint()
+ assert.equal(drag(pos(api.machine,0,3,.6)),'surprise')
+ state.level=4;state.equipped=['books'];sync()
+ assert.ok(api.shelf.visible)
+ state.equipped=[];sync();assert.ok(!api.shelf.visible)
+ api.goRoom(0);paint()
  api.updateRoom([{id:1}],[1])
  assert.equal(drag(pos(calendar)),'tasks')
  assert.equal(drag(pos(right,-.72,2.25,.5)),'care')
@@ -67,5 +77,5 @@ for(const [width,height] of [[390,844],[1280,720],[844,390]]){
  assert.equal(state.places.comb.surface,'floor')
  assert.equal(drag(pos(toy()),pos(right,-.72,2.25,.5)),'tidy')
  state.places.comb='floor';sync();assert.equal(drag(pos(toy())),'tidy')
- console.log('PASS',width,height,'calendar, cabinet, floor, furniture, cancel, cat, tidy and rotation')
+ console.log('PASS',width,height,'fridge, grooming, machine, shelf, calendar, cabinet, floor, furniture, cancel, cat, tidy and rotation')
 }

@@ -198,6 +198,30 @@ for(let i=0;i<2;i++){
 }
 star(washstand,0,.95,.99,.35)
 target(washstand,'groom')
+const machine=group(sides[3],-2.22,0,-5.62)
+machine.visible=false
+shadow(machine,0,.026,0,4,3)
+const palette=['#ef7773','#ffc154','#63caba','#76c7ef','#bb99ee','#faa5c0']
+box(machine,'#f87862',0,1,0,3.08,1.94,1.97,.29)
+box(machine,'#ffd484',0,1.94,0,3.32,.3,2.14,.14)
+box(machine,'#813937',0,.56,1,1.51,.51,.13,.12)
+ball(machine,ivory,0,1.34,1,.57,.57,.2)
+ball(machine,gold,0,1.34,1.18,.436,.436,.12)
+box(machine,ivory,0,1.34,1.31,.2,.75,.13).rotation.z=-.63
+ball(machine,'#aeebfc',0,3.25,-.38,1.57,1.54,.8)
+for(let j=0;j<3;j++)for(let i=0;i<4-j;i++){
+ let x=(i-(3-j)/2)*.706
+ let capsule=group(machine,x,2.48+j*.64,.87-.22*x*x)
+ capsule.rotation.z=.82*Math.sin(i*4+j)
+ ball(capsule,palette[(i+j*2)%6],0,0,0,.39)
+ ball(capsule,ivory,0,-.127,0,.363,.278,.364)
+}
+const dome=ball(machine,new T.MeshStandardMaterial({color:'#bcf2ff',roughness:.11,transparent:true,opacity:.22,depthWrite:false}),0,3.22,.08,1.65,1.57,1.39)
+ball(machine,ivory,-.91,4.13,.99,.14,.31,.067).rotation.z=-.64
+ball(machine,pink,0,4.68,0,.89,.24,.75)
+star(machine,0,4.98,0,.32)
+target(machine,'surprise')
+
 // Small tear-off calendar, directly above the only toy cabinet.
 const calendar=group(panel,4.05,4.71,-5.8)
 box(calendar,'#bd7953',0,-.025,0,1.77,1.78,.14,.12)
@@ -408,7 +432,7 @@ let bubbles=Array.from({length:24},()=>ball(scene,new T.MeshStandardMaterial({co
 const canvas=r.domElement
 import {furniture} from './playroom.js'
 const toysRoom=furniture(kit,{scene,cam,room,panel,left,right,sides,head,pet,target,shadow,flower,plant,bow,hat,canvas,action,petPart})
-export const homeState=state=>{shelf.visible=state.equipped.includes('books');toysRoom.sync(state)},playWith=toysRoom.take,putAway=toysRoom.away,companion=toysRoom.focus
+export const homeState=state=>{machine.visible=state.level>=2;shelf.visible=state.equipped.includes('books');toysRoom.sync(state)},playWith=toysRoom.take,putAway=toysRoom.away,companion=toysRoom.focus
 
 let W,start=0,act=''
 let viewportWidth=0,viewportHeight=0,pixelRatio=0
@@ -525,6 +549,33 @@ head.rotation.y=.07*s(t*1.4)
 eyes.forEach((e,i)=>{e.scale.y=a=='wash'?.1:Math.min(1,.07+Math.abs(s(t*.91))*13);feet[i].position.y=.219;feet[i].position.z=.34;arms[i].rotation.z=(i?1:-1)*(a=='hi'&&i?m*(2+.46*s(t*14)):-.146)})
 rest(t,dt,a,u)
 enjoy(t,dt)
+if(a.startsWith('show-')){
+ const beat=s(u*8),p=u/2.6
+ if(a==='show-bear'){
+  head.rotation.z+=m*.17*s(5*u)
+  arms.forEach((o,i)=>o.rotation.z+=(i?1:-1)*m*(2.06+.36*s(13*u)))
+ }else if(a==='show-star'){
+  pet.rotation.y+=2*Math.PI*p*p*(3-2*p)
+  pet.position.y+=.63*m*Math.sin(Math.PI*p)
+  arms.forEach((o,i)=>o.rotation.z+=(i?1:-1)*m*1.54)
+ }else if(a==='show-song'){
+  pet.rotation.y+=.5*m*beat
+  head.rotation.z+=.25*m*s(8*u+.8)
+  tail.rotation.y+=1.12*m*s(8*u+1.6)
+ }else if(a==='show-blossom'){
+  const bow=m*(1-Math.cos(u*4.83))*.5
+  head.rotation.x+=.58*bow
+  head.position.y-=.23*bow
+  eyes.forEach(o=>o.scale.y*=1-.9*bow)
+ }else if(a==='show-ball'){
+  pet.position.y+=.52*m*Math.abs(beat)
+  head.rotation.z+=.18*m*beat
+  feet.forEach((o,i)=>o.position.z+=(i?1:-1)*.27*m*beat)
+ }else if(a==='show-keys'){
+  arms.forEach((o,i)=>o.rotation.x-=m*(1.05+(i?1:-1)*.44*s(16*u)))
+  head.rotation.x+=.18*m*(1+beat)
+ }
+}
 if(a==='nuzzle')head.rotation.z+=m*.28*s(u*6)
 if(a==='cheek'){head.rotation.y+=lean*m*.4;head.rotation.x-=m*.16}
 if(a==='earL'||a==='earR'){
@@ -588,7 +639,7 @@ function stroke(e){
 let yaw=0,destination=0,drag=null
 const turn=PI/2
 import {picture} from './pictures.js'
-const roomNames=['小屋','荣誉墙','照顾区','装扮区']
+const roomNames=['小屋','荣誉墙','照顾区','惊喜与装扮区']
 const roomAt=step=>((step%4)+4)%4
 let current=-1
 const fill=new T.DirectionalLight(0xfff9ed,0)

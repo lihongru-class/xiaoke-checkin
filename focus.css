@@ -189,3 +189,27 @@ dialog[data-page=shop] .shelves{grid-template-columns:repeat(3,minmax(0,1fr))}
 dialog[data-page=shop] .shelves button{font-size:clamp(14px,4vw,16px);min-width:0}
 @media(max-width:380px){.pantry{gap:5px;padding:9px 5px}.pantry button small{font-size:11px}.familyBar button{padding:6px;font-size:13px}}
 @media(max-height:500px){.pantry i .figurine{height:42px;width:42px}.pantry{margin:6px auto;padding:6px}.tabs button img.figurine{width:23px;height:23px}dialog[data-page=shop] .tabs button{flex-direction:row;font-size:13px}.careNote{margin-top:10px}.growWallet{margin:6px auto}}
+
+/* Surprise machine and collection */
+.capsuleStage{position:relative;background:radial-gradient(ellipse,#fffbe1 15%,#ffedbe 62%,#ffd998);border-radius:26px;margin:12px auto 4px;padding:15px 0;box-shadow:inset 0 3px 6px #d1986138}
+.capsuleStage .ticket{position:absolute;right:8px;top:8px;display:flex;gap:6px;align-items:center;background:#fffdf0;padding:4px 10px;border-radius:18px;z-index:1;font-weight:800}
+.capsuleStage .ticket img.figurine{width:30px;height:30px}
+.capsuleStage button.dispenser{background:none;box-shadow:none;padding:0;border:0}
+.capsuleStage .dispenser img.figurine,.capsuleStage.reveal>img.figurine{width:min(42vw,30dvh,184px);height:min(42vw,30dvh,184px);filter:drop-shadow(0 9px 5px #b2633f40)}
+.capsuleStage .pips{display:flex;justify-content:center;gap:9px;margin-top:8px}
+.pips i{background:#fffbed;border:2px solid #ebba7d;border-radius:50%;width:16px;height:16px}
+.pips i.lit{background:#36ae9b;border-color:#fffbe2;box-shadow:0 2px 2px #76402938}
+.stickerGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:18px 0}
+.stickerGrid button{background:#fff0c8;border-radius:20px;padding:9px 1px;line-height:1.5;font-size:clamp(13px,3.6vw,16px)}
+.stickerGrid .found:nth-child(2n){background:#dcf5ef}
+.stickerGrid .found:nth-child(3n){background:#ffe1d8}
+.stickerGrid button small{display:block;color:#664439}
+.stickerGrid i{display:grid;place-items:center;font:800 30px system-ui;margin:0 auto 4px}
+.stickerGrid i,.stickerGrid i img.figurine{width:min(17vw,12dvh,76px);height:min(17vw,12dvh,76px)}
+.stickerGrid .mystery{background:#f2ebdc;color:#866e5c}
+.stickerGrid .mystery i{border-radius:50%;border:2px dashed #c7b5a0}
+@media(prefers-reduced-motion:no-preference){
+ .capsuleStage.reveal>img{animation:popGift .62s ease-out}
+ @keyframes popGift{0%{transform:translateY(32px) scale(.2) rotate(-20deg)}55%{transform:translateY(-6px) scale(1.15) rotate(8deg)}82%{transform:scale(.96)}100%{transform:none}}
+}
+@media(max-width:420px){.familyBar{gap:4px}.familyBar button{padding:5px;font-size:13px}.familyBar button img.figurine{width:25px;height:25px}}
