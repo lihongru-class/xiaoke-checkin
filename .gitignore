@@ -49,3 +49,8 @@
 !/phase-one.cjs
 
 !/mock-login.cjs
+
+!/journal.js
+!/focus.css
+!/check-focus.cjs
+!/preview.cjs

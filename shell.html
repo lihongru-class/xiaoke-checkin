@@ -54,11 +54,13 @@ label{font-size:14px;display:block;text-align:left;flex:1}
 @media(max-width:640px){header{gap:6px}header button{padding:8px;min-width:44px;min-height:44px}.pill{padding:5px 10px;gap:4px;font-size:15px}header i{font-size:26px}#money{font-size:17px}nav{bottom:4vh;width:95%;justify-content:space-evenly}nav button{font-size:14px}#tasks{position:absolute;bottom:calc(100% + 16px);font-size:18px;padding:7px;width:195px}#tasks i{font-size:23px}#hint{bottom:32%;padding:7px 12px;font-size:14px}}
 @media(max-height:620px){#hint{display:none}nav{bottom:3vh}nav button{padding:4px;font-size:13px;width:60px}nav i{font-size:27px}#draw i{height:33px}#tasks{position:static;font-size:16px;width:136px;padding:6px}header{top:8px}.pill{padding:4px 9px}header i{font-size:24px}}
 </style>
-<header><button class=pill id=profile data-a="history"></button><button class=pill id=money data-a="history"></button><button id=sound aria-label="语音" data-a="sound"></button><button id="night" data-a="night" aria-label="夜晚模式" aria-pressed="false"></button><button data-a="parent" aria-label="家长设置">⚙️</button></header>
+<header><button class=pill id=profile data-a="history"></button><button class=pill id=money data-a="purse" aria-label="星星账本"></button><button id=sound aria-label="语音" data-a="sound"></button><button id="night" data-a="night" aria-label="夜晚模式" aria-pressed="false"></button><button data-a="parent" aria-label="家长设置">⚙️</button></header>
 <div id=hint></div><div id=toast role=status></div>
 <nav aria-label="转动小屋">
 <button data-side="-1"><b>‹</b><span>荣誉墙</span></button>
+<button data-a="home" id="homeKey" aria-label="回小屋"></button>
 <button id="tasks" data-a="tasks"></button>
+<button id="quickClock" data-a="clock" aria-label="专注计时"></button>
 <button data-a="store" aria-label="商城"><i></i></button>
 <button data-side="1"><span>玩具箱</span><b>›</b></button>
 </nav>

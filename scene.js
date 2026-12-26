@@ -353,7 +353,7 @@ function resize(){
  const ratio=Math.min(devicePixelRatio,2)
  if(!width||!height||(width===viewportWidth&&height===viewportHeight&&ratio===pixelRatio))return
  viewportWidth=width;viewportHeight=height;pixelRatio=ratio
- const aspect=width/height,heightInRoom=Math.max(10.65,8.55/aspect)
+ const aspect=width/height,heightInRoom=Math.max(11.6,10.9/aspect)
  W=heightInRoom*aspect
  board.scale.setScalar(Math.min(1.22,W/7.04))
  Object.assign(cam,{left:-W/2,right:W/2,top:heightInRoom/2,bottom:-heightInRoom/2})
@@ -361,13 +361,13 @@ function resize(){
  r.setPixelRatio(ratio)
  r.setSize(width,height,false)
  const furnitureScale=Math.max(.72,Math.min(1,W/11.7))
- left.position.x=-Math.min(6,Math.max(2.34,W*.33))
+ left.position.x=-Math.min(5.8,Math.max(2.34,W*.329))
  right.position.x=-left.position.x
  left.scale.set(furnitureScale*.94,furnitureScale,furnitureScale)
  right.scale.copy(left.scale)
  toysRoom.dial.position.y=toysRoom.frame.position.y=Math.min(4.62,heightInRoom*.37-1)
  toysRoom.dial.position.x=-Math.min(4.55,W*.394)
- toysRoom.dial.scale.setScalar(Math.min(1,W/12))
+ toysRoom.dial.scale.setScalar(Math.min(1.16,W/10.8))
  toysRoom.frame.scale.setScalar(Math.min(.86,W/12.6))
  toysRoom.frame.position.x=-toysRoom.dial.position.x
  rug.scale.x=Math.min(1,W/8)
@@ -534,7 +534,7 @@ function orbit(dt){
  const near=Math.round(yaw/turn)
  const idx=(near%4+4)%4
  const focus=smooth(1-Math.cos(yaw),0,.95)
- const height=1.85+2.79*focus
+ const height=2.32+2.32*focus
  const elevation=.30+.24*focus
  const cx=0,cz=0
  cam.position.set(cx+42*Math.sin(yaw),height+42*elevation,cz+42*Math.cos(yaw))

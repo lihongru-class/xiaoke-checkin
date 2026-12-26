@@ -35,10 +35,13 @@ export function purchase(s,c){
 export function extraState(s){
  const flags={}
  for(const [date,d] of Object.entries(s.days))if(d.pat||d.play||d.bonus||d.tidy||d.lastAlert)flags[date]=[!!d.pat,!!d.play,!!d.bonus,d.lastAlert||0,!!d.tidy]
- return {v:1,places:s.places,owned:s.owned,equipped:s.equipped,medals:s.medals,hooks:s.hooks,guide:s.guide,bedtime:s.bedtime,confirm:s.confirm,flags}
+ return {v:1,book:s.book,wish:s.wish,rules:s.tasks.map(({id,times,week})=>({id,times,week})),places:s.places,owned:s.owned,equipped:s.equipped,medals:s.medals,hooks:s.hooks,guide:s.guide,bedtime:s.bedtime,confirm:s.confirm,flags}
 }
 export function hydrate(s,data){
  if(data?.v===1){
+  if(data.book)s.book=data.book
+  if(data.wish)s.wish=data.wish
+  for(const t of s.tasks||[])Object.assign(t,data.rules?.find(r=>r.id===t.id)||{})
   for(const key of ['places','owned','equipped','medals','hooks','guide','bedtime','confirm'])if(data[key]!=null)s[key]=data[key]
   for(const [date,[pat,play,bonus,lastAlert,tidy=false]] of Object.entries(data.flags||{}))if(s.days[date])Object.assign(s.days[date],{pat,play,bonus,lastAlert,tidy})
  }
