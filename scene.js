@@ -59,7 +59,7 @@ for(let x of [-1.3,.8])for(let i=-1;i<=1;i++)ball(win,'white',x+i*.39,x*.47,.39,
 for(let i=-2;i<=2;i++)ball(win,i%2?'#9ad87b':'#bde687',i*.83,-1.6,.42,.62,i%2?.67:.5,.08)
 const nightSky=group(win)
 const moonMaterial=new T.MeshBasicMaterial({color:'#ffe0a1'})
-ball(nightSky,moonMaterial,1.02,1.25,.47,.32,.32,.035)
+const moon=ball(nightSky,moonMaterial,1.02,1.25,.47,.32,.32,.035)
 for(const [x,y] of [[-1.65,1.35],[-.87,1.53],[-.31,.63],[.38,1.08],[1.72,.64],[1.77,1.63]]){
  ball(nightSky,moonMaterial,x,y,.47,.051,.051,.019)
 }
@@ -144,7 +144,7 @@ for(let i=-5;i<=5;i++){
  }
 }
 // Purchased furnishings are only visible after the child places them.
-const shelf=group(sides[3],2.46,3.52,-7.4)
+const shelf=group(sides[1],2.46,3.52,-7.4)
 shelf.visible=false
 box(shelf,wood,0,0,0,3.58,.21,.79)
 box(shelf,ivory,0,.1,0,3.65,.12,.85)
@@ -432,35 +432,66 @@ export const homeState=state=>{
 
 let W,start=0,act=''
 let viewportWidth=0,viewportHeight=0,pixelRatio=0
+let portrait=0,catSize=.984
+function scaleKitten(){base.scale.setScalar(catSize*(1+.16*portrait))}
 function resize(){
  const width=canvas.clientWidth,height=canvas.clientHeight
  const ratio=Math.min(devicePixelRatio,2)
  if(!width||!height||(width===viewportWidth&&height===viewportHeight&&ratio===pixelRatio))return
  viewportWidth=width;viewportHeight=height;pixelRatio=ratio
- const aspect=width/height,heightInRoom=Math.max(11.6,10.9/aspect)
+ // A taller viewport has more room above and below the kitten, but no extra width.
+ const aspect=width/height
+ portrait=smooth(height/width,1.27,2.1)
+ const mix=(wide,tall)=>T.MathUtils.lerp(wide,tall,portrait)
+ const heightInRoom=Math.max(11.6,mix(10.9,8.46)/aspect)
  W=heightInRoom*aspect
  Object.assign(cam,{left:-W/2,right:W/2,top:heightInRoom/2,bottom:-heightInRoom/2})
  cam.updateProjectionMatrix()
  r.setPixelRatio(ratio)
  r.setSize(width,height,false)
- const furnitureScale=Math.max(.72,Math.min(1,W/11.7))
- left.position.x=-Math.min(5.8,Math.max(2.34,W*.329))
+ scaleKitten()
+ // Keep the two toy surfaces inside the screen, leaving a clear path to the head.
+ const furnitureScale=Math.min(1,W/11.7)
+ left.position.x=-Math.min(5.8,W*mix(.329,.334))
  right.position.x=-left.position.x
- left.scale.set(furnitureScale*.94,furnitureScale,furnitureScale)
+ left.scale.set(mix(furnitureScale*.94,.77),mix(furnitureScale,1),mix(furnitureScale,.96))
  right.scale.copy(left.scale)
- toysRoom.dial.position.y=4.57
- garland.visible=heightInRoom>13.7
- calendar.position.x=Math.min(4.31,W*.374)
- calendar.position.y=heightInRoom>13.7?4.71:4.48
- toysRoom.dial.position.x=-Math.min(4.55,W*.394)
- toysRoom.dial.scale.setScalar(Math.min(1.16,W/10.8))
- calendar.scale.setScalar(Math.min(heightInRoom>13.7?1.06:.97,W/11.4))
+ // Fit a taller window to the wall. The clock, calendar and bottle keep their shape.
+ const {dial,bottle,frame,honors}=toysRoom
+ const sx=mix(1,.855),sy=mix(1,1.24)
+ panel.scale.set(sx,sy,1)
+ moon.scale.y=.32*sx/sy
+ function onWall(o,x,y,size){
+  o.position.x=x/sx;o.position.y=y/sy
+  o.scale.set(size/sx,size/sy,size)
+ }
+ onWall(dial,-mix(Math.min(4.55,W*.394),3.32),mix(4.57,6.38),mix(Math.min(1.16,W/10.8),.987))
+ onWall(calendar,mix(Math.min(4.31,W*.374),3.18),mix(heightInRoom>13.7?4.71:4.48,6.38),mix(Math.min(heightInRoom>13.7?1.06:.97,W/11.4),.95))
+ const glassSize=mix(1.12,1.19)
+ onWall(bottle,1.13*sx,4.62*sy-1.26*glassSize,glassSize)
+ // Keep the sill decorations resting on the ledge even after a resize.
+ for(const id of ['plant','lamp']){
+  const item=toysRoom.models[id]
+  item.position.x=(id==='plant'?-2.04:1.94)*sx
+  item.position.y=(id==='plant'?1.64:1.58)*sy
+ }
+ // Hide the bunting when the top row would cover the flags on short phones.
+ garland.position.y=mix(6.83,6.68)
+ garland.scale.y=1/sy
+ const flagTop=height/2+(homeHeight()-garland.position.y*sy-.51+garland.position.z*homeTilt())*width/W/Math.hypot(1,homeTilt())
+ const headerBottom=document.querySelector('header')?.getBoundingClientRect().bottom||height*.024+50
+ garland.visible=heightInRoom>13.7&&flagTop>headerBottom+5
  rug.scale.x=Math.min(1,W/8)
+ studyRoom.layout(portrait)
+ honors.position.y=mix(3.36,4.12)
+ shelf.position.x=frame.position.x=studyRoom.desk.position.x
+ shelf.position.y=mix(3.52,3.88)
+ frame.position.y=mix(5.66,6.16)
  toysRoom.layout()
 }
 resize()
 export function action(a,foodId=-1){meal=foodId;resetIdle();act=a;start=performance.now()/1000;until=-1}
-export function dress(h,b,l){base.scale.setScalar(.93+l*.054);hat.visible=!!h;wallpaper.forEach(o=>o.visible=!!b);const color=b?'#f1bbd7':'#a2ded6';const wallMaterial=mats['#a2ded6'];wallMaterial.color.set(color);cutawayMaterials.get(wallMaterial).color.set(color)}
+export function dress(h,b,l){catSize=.93+l*.054;scaleKitten();hat.visible=!!h;wallpaper.forEach(o=>o.visible=!!b);const color=b?'#f1bbd7':'#a2ded6';const wallMaterial=mats['#a2ded6'];wallMaterial.color.set(color);cutawayMaterials.get(wallMaterial).color.set(color)}
 // All resting postures share the same joints. Blend from the current pose on interruption.
 const closed=eyes.map(e=>cord(e.parent,brown,[[-.235,.012,.126],[0,-.067,.174],[.235,.012,.126]],.029))
 const tile=document.createElement('canvas')
@@ -601,7 +632,7 @@ food.forEach((o,i)=>{
  o.visible=a==='eat'&&i===meal
  if(!o.visible)return
  const f=smooth(u,.12,1.25)
- o.position.set((1-f)*.96,1.12+f*.77,1.96)
+ o.position.set((1-f)*.96,1.12+f*.77,1.96).multiplyScalar(base.scale.x/.984)
  o.rotation.z=i===1?f*.84:.12*s(u*5)
  o.scale.setScalar(.93*smooth(u,0,.37)*(1-smooth(u,1.34,2.22)))
 })
@@ -610,13 +641,19 @@ requestAnimationFrame(frame)
 // Track strokes in the projected head ellipse, including when lying down.
 canvas.style.touchAction='none'
 let finger=null,lean=0,targetLean=0,pleasure=0,until=-1
-// The guide uses the same orthographic projection as the front room.
+// Project the guide at the final home angle even if the room is still turning.
 export function guideTargets(){
+ resize()
  const {width,height}=canvas.getBoundingClientRect()
- const k=width/Math.max(8.55,10.65*width/height)
- const spot=(x,y,z,r)=>({x:width/2+x*k,y:height/2+(1.85-y+.3*z)*k/Math.hypot(1,.3),r:r*k})
- const pos=calendar.getWorldPosition(new T.Vector3()).project(cam)
- return {head:spot(0,2.72,.15,1.69),comb:spot(-1.7,1,2.5,.81),calendar:{x:(pos.x+1)*width/2,y:(1-pos.y)*height/2,r:width/W*1.4*calendar.scale.x}}
+ const k=width/W,eye=homeHeight(),tilt=homeTilt()
+ const spot=(x,y,z,r)=>({x:width/2+x*k,y:height/2+(eye-y+tilt*z)*k/Math.hypot(1,tilt),r:r*k})
+ const size=base.scale.x
+ const p=calendar.position,scale=panel.scale
+ return {
+  head:spot(0,base.position.y+2.37*size,.13*size,1.69*size),
+  comb:spot(-1.7,1,2.5,.87),
+  calendar:spot(p.x*scale.x,p.y*scale.y,p.z,1.4*calendar.scale.x*scale.x)
+ }
 }
 function touchPoint(e){
  const point=head.getWorldPosition(new T.Vector3()).project(cam)
@@ -632,7 +669,7 @@ function stroke(e){
 let yaw=0,destination=0,drag=null
 const turn=PI/2
 import {picture} from './pictures.js'
-const roomNames=['小屋','绘本和荣誉墙','冰箱和扭蛋机','神秘帐篷']
+const roomNames=['小屋','绘本和书桌','冰箱和扭蛋机','神秘帐篷和荣誉墙']
 const roomAt=step=>((step%4)+4)%4
 let current=-1
 const fill=new T.DirectionalLight(0xfff9ed,0)
@@ -646,13 +683,15 @@ export function turnRoom(side){
  if(drag||finger!==null)return
  destination=(Math.round(destination/turn)-side)*turn
 }
+function homeHeight(){return 2.62+.7*portrait}
+function homeTilt(){return .30+.166*portrait}
 function orbit(dt){
  yaw+=(destination-yaw)*(drag?.moving?1:1-Math.exp(-dt*9))
  const near=Math.round(yaw/turn)
  const idx=roomAt(near)
  const focus=smooth(1-Math.cos(yaw),0,.95)
- const height=(viewportHeight>viewportWidth*1.48?2.15:2.62)+(viewportHeight>viewportWidth*1.48?2.49:2.02)*focus
- const elevation=.30+.24*focus
+ const height=homeHeight()*(1-focus)+(4.64+.44*portrait)*focus
+ const elevation=homeTilt()*(1-focus)+(.54+.16*portrait)*focus
  const cx=0,cz=0
  cam.position.set(cx+42*Math.sin(yaw),height+42*elevation,cz+42*Math.cos(yaw))
  cam.lookAt(cx,height,cz)
@@ -667,7 +706,7 @@ function orbit(dt){
   const reveal=smooth(facing,.015,.35)
   const wallPanel=side.children[0]
   wallPanel.visible=reveal>.001
-  wallPanel.position.y=-16.5*(1-reveal)
+  wallPanel.position.y=-16.5*wallPanel.scale.y*(1-reveal)
   side.visible=facing>.015
   if(i===0)left.visible=right.visible=facing>.25
 

@@ -115,7 +115,7 @@ function checkOrbit(){
   .replace("import {picture} from './pictures.js'",'').replaceAll('export function','function')
  const handlers=src.slice(src.indexOf('canvas.onpointerdown'),src.indexOf('const heartCanvas'))
  const noop=()=>{},canvas={setPointerCapture:noop},dataset={}
- const ctx={window:{pat:noop},performance,PI:Math.PI,canvas,viewportWidth:390,viewportHeight:844,finger:null,roomNight:false,
+ const ctx={window:{pat:noop},performance,PI:Math.PI,canvas,viewportWidth:390,viewportHeight:844,portrait:1,finger:null,roomNight:false,
   T:{DirectionalLight:class{position={copy:noop}},MathUtils:{clamp:(v,l,h)=>Math.max(l,Math.min(v,h))}},
   scene:{add:noop},sides:[],smooth:()=>0,cam:{position:{set:noop},lookAt:noop,updateProjectionMatrix:noop},
   document:{body:{dataset},querySelectorAll:()=>[],querySelector:()=>null},

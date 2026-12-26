@@ -100,7 +100,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   }
   if(!selected){
    // Forgive near misses on the thin comb teeth and wand string.
-   let best=18
+   let best=22
    const bounds=canvas.getBoundingClientRect()
    for(const o of props){
     const obj=o.loose.visible?o.loose:o.top
@@ -123,7 +123,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  }
  mount(pet,bell,0,1.14,.89);mount(head,specs,0,.04,1.48)
  mount(room,pot,-2.04,1.64,-5.31,.43)
- mount(sides[3],frame,2.46,5.66,-7.65,.92)
+ mount(sides[1],frame,2.46,5.66,-7.65,.92)
  mount(room,lamp,1.94,1.58,-5.34,.82)
  mount(scene,mat,0,.242,0)
  // A wooden clock with an enamel face and two independent hands.
@@ -159,7 +159,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  star(charm,0,-.154,0,.14)
  target(bottle,'wish')
  box(bottle,ivory,-.305,.61,.358,.045,.36,.02)
- const honors=group(sides[1],2.12,3.36,-7.24)
+ const honors=group(sides[3],2.12,3.36,-7.24)
  honors.scale.setScalar(.61)
  box(honors,wood,0,0,0,7.21,4.52,.28,.14)
  box(honors,'#ffe6b4',0,0,.16,6.91,4.19,.14)
@@ -199,10 +199,18 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   if((x/4.95)**2+(z/4.1)**2>=1)return .015
   return mat.visible?.34:.215
  }
+ // The turn arrows occupy the lower corners on phones. A toy dropped there
+ // rests just inside the arrow, including when restoring a wider desktop layout.
+ function floorEdge(z){
+  const {clientWidth:w,clientHeight:h}=canvas
+  const inset=z>=2.45&&w<=.8*h?(w*.02+60)*2*cam.right/w:0
+  return Math.max(0,cam.right-Math.max(.78,inset))
+ }
  function spot(o,loc){
   const local=supports[loc.surface]
   const k=local?local[0].scale.y:1
-  const x=local?loc.x:clamp(loc.x,-cam.right+.76,cam.right-.76)
+  const edge=floorEdge(loc.z)
+  const x=local?loc.x:clamp(loc.x,-edge,edge)
   const p=new T.Vector3(x,local?local[1]:floorY(x,loc.z),loc.z)
   if(local)local[0].localToWorld(p)
   return {p,k}
@@ -233,10 +241,13 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   }
  }
  function freeFloor(o,x,z){
-  const edge=Math.min(6.8,cam.right-.78)
-  const floor=(x,z)=>({surface:'floor',x:round(clamp(x,-edge,edge)),z:round(clamp(z,-4.95,5.52))})
+  const floor=(x,z)=>{
+   const edge=Math.min(6.8,floorEdge(z))
+   return {surface:'floor',x:round(clamp(x,-edge,edge)),z:round(clamp(z,-4.95,5.52))}
+  }
   function clear(p){
-   if(Math.abs(p.x)<1.9&&p.z<1.52&&p.z>-2.35)return false
+   const size=pet.parent.scale.x/.984
+   if(Math.abs(p.x)<1.9*size&&p.z<1.52*size&&p.z>-2.35*size)return false
    if(p.z< -1.96&&Math.abs(p.x-left.position.x)<2.06)return false
    if(p.z< -3.19&&Math.abs(p.x-right.position.x)<1.93)return false
    return !props.some(q=>q!==o&&q.placed&&!q.onFurniture&&Math.hypot(q.home.x-p.x,q.home.z-p.z)<1.12)
@@ -353,14 +364,16 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   const ray=new T.Raycaster(),rect=canvas.getBoundingClientRect()
   ray.setFromCamera({x:(e.clientX-rect.left)*2/rect.width-1,y:1-(e.clientY-rect.top)*2/rect.height},cam)
   const plane=new T.Plane(new T.Vector3(0,0,1),-.44).applyMatrix4(honors.matrixWorld)
-  return honors.worldToLocal(ray.ray.intersectPlane(plane,new T.Vector3()))
+  const point=ray.ray.intersectPlane(plane,new T.Vector3())
+  return point?honors.worldToLocal(point):null
  }
  function down(e,side){
   if(held&&(side===0||!guide)){
    const p=point(e)
    grab={side,x:e.clientX,y:e.clientY,last:p,ms:e.timeStamp,moving:false,speed:0}
-  }else if(side===1&&honors.visible){
+  }else if(side===3&&honors.visible){
    const p=local(e)
+   if(!p)return false
    slide=Array.from({length:8},(_,i)=>models['medal'+i]).find(o=>o.visible&&Math.hypot(o.position.x-p.x,o.position.y-.74-p.y)<.74)
    if(!slide)return false
    slide.userData.origin=slide.position.clone()
@@ -368,7 +381,11 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   canvas.setPointerCapture(e.pointerId);return true
  }
  function move(e){
-  if(slide){slide.position.copy(local(e));slide.position.y+=.74;return true}
+  if(slide){
+   const p=local(e)
+   if(p){slide.position.copy(p);slide.position.y+=.74}
+   return true
+  }
   if(!held||!grab)return false
   const p=point(e)
   if(Math.hypot(e.clientX-grab.x,e.clientY-grab.y)>7)grab.moving=true
@@ -463,7 +480,9 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   const task=coach?.icon
   bedtime+=((night&&!guide&&!held&&!coach?1:0)-bedtime)*(1-Math.exp(-dt*4))
   bed.visible=bedtime>.03
-  bed.scale.set(1,bedtime+.01,1);base.position.y=.23+bedtime*.21
+  const size=base.scale.x/.984
+  bed.scale.set(size,(bedtime+.01)*size,size);base.position.y=.23+bedtime*.21*size
+  chores.scale.setScalar(size)
   chores.visible=!!coach
   if(!coach)return
   const phase=coach.paused?0:t
@@ -580,5 +599,5 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   pet.rotation.y+=turn*.19
   if(aim)head.rotation.z+=.16*Math.sin(t*9)
  }
- return {sync,layout:arrange,away,take,pickUp,animate,models,down,move,up,dial,frame,focus:x=>{coach=x},awake:()=>coach||held||guide}
+ return {sync,layout:arrange,away,take,pickUp,animate,models,down,move,up,dial,bottle,frame,honors,focus:x=>{coach=x},awake:()=>coach||held||guide}
 }

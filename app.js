@@ -977,7 +977,7 @@ function wishEdit(fromBottle=false){
  }
 }
 function medals(){
- goRoom(1)
+ goRoom(3)
  const n=count(s),l=rank(s)
  page('history','我的荣誉墙','看看我们一起完成了多少任务','<p>Lv.'+l+'　累计完成 '+n+' 件事'+(levels[l]?' · 还差 '+(levels[l]-n)+' 件升级':'')+'</p>'+btn('study',iconHTML('🏠')+' 我的小屋')+'<div class="medals">'+badges.map((x,i)=>btn('badge:'+i,iconHTML('medal'+i)+'<small>'+x+'</small>',s.medals[i]?'':'locked')).join('')+'</div><p>'+btn('wish','许愿瓶')+' '+btn('close',Object.keys(s.medals).length?'看看墙上':'回小屋','primary')+'</p><details><summary>打卡日历</summary>'+Object.entries(s.days).reverse().filter(([,d])=>d.done.length).map(([k,d])=>'<p>'+esc(k)+' · '+d.done.length+' 件</p>').join('')+'</details>')
 }
@@ -1121,10 +1121,10 @@ case 'use':{
  if(!c||!available(s,c.id))return
  finishPlay();close();if(!fromRoom)goRoom(0)
  if(s.equipped.includes(c.id)){
-  if(['books','painting'].includes(c.id))goRoom(3)
+  if(['books','painting'].includes(c.id))goRoom(1)
   s.equipped=s.equipped.filter(x=>x!==c.id)
   if(c.id==='hat')s.hat=false
- }else if(c.tab===3){window.used(c.id);if(['books','painting'].includes(c.id))goRoom(3)}
+ }else if(c.tab===3){window.used(c.id);if(['books','painting'].includes(c.id))goRoom(1)}
  else{
   holding=c.id;playWith(holding);$('#returnToy').hidden=false
   $('#returnToy').innerHTML=c.tab===2?'取消':iconHTML('basket')+' 收好'

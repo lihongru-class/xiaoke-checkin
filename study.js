@@ -12,19 +12,22 @@ export function buildStudy({T,ball,box,group,ivory,pink,mint,wood,gold,brown,sta
   o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize())
   return o
  }
- function banner(parent,z){
+ function banner(wall,z){
+  const parent=group(wall,0,0,z)
   let prev
   for(let i=-5;i<=5;i++){
-   const p=[i*.94,5.56+.039*i*i,z]
+   const p=[i*.94,5.56+.039*i*i,0]
    if(prev)stick(parent,ivory,prev,p,.021)
    if(i%2){
-    const flag=mesh(parent,new T.ConeGeometry(.31,.42,3),palette[(i+5)/2],p[0],p[1]-.18,z)
+    const flag=mesh(parent,new T.ConeGeometry(.31,.42,3),palette[(i+5)/2],p[0],p[1]-.18,0)
     flag.rotation.z=Math.PI+i*.068
-   }else ball(parent,gold,p[0],p[1]-.03,z,.086)
+   }else ball(parent,gold,p[0],p[1]-.03,0,.086)
    prev=p
   }
+  return parent
  }
- banner(sides[2],-5.82)
+ const flags=banner(sides[2],-5.82)
+ const sideFlags=[1,3].map(i=>banner(sides[i],-7.56))
  const bookcase=group(sides[1],-2.49,0,-6.51)
  shadow(bookcase,0,.029,0,5,3)
  box(bookcase,'#b26946',0,2.15,-.52,3.64,4.05,.27,.12)
@@ -105,7 +108,7 @@ export function buildStudy({T,ball,box,group,ivory,pink,mint,wood,gold,brown,sta
  target(tent,'tent')
 
  // A study desk with a drawing pad, coloured pencils and a wooden rocket.
- const desk=group(sides[3],2.46,0,-6.42)
+ const desk=group(sides[1],2.46,0,-6.42)
  shadow(desk,0,.022,0,4.9,3.5)
  for(const x of [-1.44,1.44])for(const z of [-.61,.61])box(desk,wood,x,.85,z,.25,1.71,.25)
  box(desk,'#bc7551',0,1.37,0,3.22,.63,1.52)
@@ -134,6 +137,7 @@ export function buildStudy({T,ball,box,group,ivory,pink,mint,wood,gold,brown,sta
  box(stool,melon,0,.94,0,1.22,.22,1.06,.11)
  box(stool,melon,0,1.44,.5,1.14,1,.2,.09)
  star(stool,0,1.57,.63,.2)
+ target(desk,'tasks')
  const badges={}
  function tag(parent,key,y,z){
   const canvas=document.createElement('canvas');canvas.width=288;canvas.height=124
@@ -153,7 +157,23 @@ export function buildStudy({T,ball,box,group,ivory,pink,mint,wood,gold,brown,sta
  tag(machine,'surprise',3.61,1.55)
  tag(bookcase,'library',1.52,.98)
  tag(tent,'tent',2.19,1.56)
- return {tent,bookcase,badges,update(open){
+ return {tent,bookcase,desk,badges,layout(tall){
+  // Move each pair inward together, preserving their origins on the floor.
+  bookcase.position.x=-2.49+.18*tall
+  bookcase.scale.setScalar(1+.075*tall)
+  desk.position.x=2.46-.22*tall
+  desk.scale.setScalar(1+.125*tall)
+  tent.scale.setScalar(1+.024*tall)
+  fridge.position.x=-2.56+.27*tall
+  fridge.scale.setScalar(1.04+.18*tall)
+  machine.position.x=2.54-.25*tall
+  machine.scale.setScalar(1+.18*tall)
+  flags.position.y=1.62*tall
+  for(const strip of sideFlags){
+   strip.visible=tall>.3
+   strip.position.y=1.62+.7*tall
+  }
+ },update(open){
   for(const [key,b] of Object.entries(badges))b.visible=!open.includes(key)
  }}
 }
