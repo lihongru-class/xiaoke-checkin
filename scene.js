@@ -144,7 +144,7 @@ for(let i=-5;i<=5;i++){
  }
 }
 // Purchased furnishings are only visible after the child places them.
-const shelf=group(sides[3],2.05,2.2,-7.4)
+const shelf=group(sides[3],2.46,3.52,-7.4)
 shelf.visible=false
 box(shelf,wood,0,0,0,3.58,.21,.79)
 box(shelf,ivory,0,.1,0,3.65,.12,.85)
@@ -157,7 +157,7 @@ const hits=[]
 function target(model,code){
  model.traverse(o=>{if(o.isMesh&&o.material!==sm){o.userData.click=code;hits.push(o)}})
 }
-// Opposite the window: snack fridge and wash station, clear of the cat silhouette.
+// Both devices are present from the first visit.
 const fridge=group(sides[2],-2.56,0,-4.89)
 fridge.scale.setScalar(1.04)
 shadow(fridge,0,.025,0,5,3)
@@ -173,33 +173,7 @@ ball(fridge,'#65b56e',.36,2.17,1.33,.21,.106,.06).rotation.z=.53
 for(let x of [.08,.32])ball(fridge,brown,x,1.74,1.42,.041)
 star(fridge,.84,2.57,1.25,.19)
 target(fridge,'feed')
-const washstand=group(sides[2],2.6,0,-4.9)
-shadow(washstand,0,.026,0,4.3,3.4)
-for(const sign of [-1,1]){
- box(washstand,wood,sign*1.22,.32,0,.31,.64,1.28)
- box(washstand,ivory,sign*1.21,.92,.88,.12,.84,.15)
-}
-box(washstand,'#ee9077',0,.94,0,3.54,1.32,1.93,.4)
-box(washstand,ivory,0,1.58,0,3.72,.33,2.05,.16)
-ball(washstand,'#71cedc',0,1.73,.02,1.57,.15,.83)
-for(let i=0;i<14;i++){
- const r=.15+.075*(i%3)
- ball(washstand,ivory,1.32*Math.sin(i*4),1.8+.08*Math.sin(i),.54*Math.cos(i*4),r)
-}
-for(let i=0;i<4;i++){
- const x=.62+Math.sin(i*2)*.43,y=2.19+i*.4
- ball(washstand,'#b4eaff',x,y,0,.16+i*.035)
- ball(washstand,ivory,x-.05,y+.065,.165+i*.03,.052)
-}
-box(washstand,ivory,0,3.97,-.72,2.53,.14,.14)
-for(let i=0;i<2;i++){
- box(washstand,i?mint:'#ffcf72',i?.57:-.57,3.42,-.64,.93,1.28,.23)
- box(washstand,ivory,i?.57:-.57,3.03,-.52,.92,.087,.032)
-}
-star(washstand,0,.95,.99,.35)
-target(washstand,'groom')
-const machine=group(sides[3],-2.22,0,-5.62)
-machine.visible=false
+const machine=group(sides[2],2.54,0,-4.87)
 shadow(machine,0,.026,0,4,3)
 const palette=['#ef7773','#ffc154','#63caba','#76c7ef','#bb99ee','#faa5c0']
 box(machine,'#f87862',0,1,0,3.08,1.94,1.97,.29)
@@ -221,6 +195,8 @@ ball(machine,ivory,-.91,4.13,.99,.14,.31,.067).rotation.z=-.64
 ball(machine,pink,0,4.68,0,.89,.24,.75)
 star(machine,0,4.98,0,.32)
 target(machine,'surprise')
+import {buildStudy} from './study.js'
+const studyRoom=buildStudy({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star},{mesh,shadow,sides,fridge,machine,target})
 
 // Small tear-off calendar, directly above the only toy cabinet.
 const calendar=group(panel,4.05,4.71,-5.8)
@@ -298,14 +274,14 @@ function face(a,y,offset=0){
 head.scale.set(.928,.985,.94)
 const blush=new T.Color('#ff877f'),ginger=new T.Color(orange),cream=new T.Color(milk),rust=new T.Color(stripe)
 const smooth=T.MathUtils.smoothstep
-function coat(a,y){
- const q=abs(a),col=ginger.clone()
+function coat(a,y,baseColor=ginger,dark=rust){
+ const q=abs(a),col=baseColor.clone()
  const mask=(x,r)=>1-smooth(abs(x),r*.28,r*1.55)
  const brow=Math.max(mask(q,.098),mask(q-.20-.24*(1-y),.089)*smooth(y,.41,.81))*smooth(y,.24,.65)
  const cheek=Math.max(mask(y-.12*q+.046,.087),mask(y-.13*q+.326,.089))*smooth(q,.68,1.32)*(1-smooth(q,1.61,2.05))
  const back=Math.max(mask(PI-q,.16),mask(PI-q-.48,.12))*smooth(y,.02,.68)
  const bib=1-smooth(y+.41*Math.min(q,1.7)-.38*Math.exp(-q*q*38),-.5,.013)
- return col.lerp(rust,.91*Math.max(brow,cheek,back)).lerp(cream,bib).lerp(blush,.65*Math.exp(-(((q-.724)/.167)**2+((y+.261)/.089)**2)))
+ return col.lerp(dark,.91*Math.max(brow,cheek,back)).lerp(cream,bib).lerp(blush,.65*Math.exp(-(((q-.724)/.167)**2+((y+.261)/.089)**2)))
 }
 const scalp=surface(head,'white',220,112,(u,v)=>face((u-.5)*2*PI,1.22*cos(PI*v)))
 let pigment=[]
@@ -387,6 +363,28 @@ for(let i=0;i<=100;i++){
 tube.setAttribute('color',new T.Float32BufferAttribute(colors,3))
 mesh(tail,tube,new T.MeshStandardMaterial({vertexColors:true}),0,0,0)
 ball(tail,milk,...spine.getPoint(1).toArray(),.191)
+// Cache both fur patterns. Only the cat changes, never the furniture or clothing.
+const blueBase=new T.Color('#879ebc'),blueMark=new T.Color('#50668d')
+const grayFur=[],grayTail=[],furParts=[]
+for(let j=0;j<=112;j++)for(let i=0;i<=220;i++)grayFur.push(...coat((i/220-.5)*2*PI,1.22*cos(PI*j/112),blueBase,blueMark).toArray())
+for(let i=0;i<=100;i++)for(let j=0;j<=20;j++)grayTail.push(...(i>=83?cream:i%23<9?blueMark:blueBase).toArray())
+pet.traverse(o=>{
+ if(!o.isMesh||!o.material.color)return
+ const hex=o.material.color.getHexString()
+ if(hex!==orange.slice(1)&&hex!==stripe.slice(1))return
+ const material=o.material.clone()
+ material.color.copy(hex===orange.slice(1)?blueBase:blueMark)
+ furParts.push([o,o.material,material])
+})
+let blueCoat=false
+function setCoat(next){
+ if(next===blueCoat)return
+ blueCoat=next
+ for(const [part,a,b] of furParts)part.material=next?b:a
+ for(const [attr,values] of [[scalp.geometry.attributes.color,next?grayFur:pigment],[tube.attributes.color,next?grayTail:colors]]){
+  attr.array.set(values);attr.needsUpdate=true
+ }
+}
 let bow=group(pet,0,1.14,.89)
 for(let s of [-1,1])ball(bow,'#48bab5',s*.19,0,0,.208,.164,.088)
 ball(bow,gold,0,0,.09,.119)
@@ -394,12 +392,6 @@ let hat=group(head,0,1.15,0);ball(hat,'#ffc066',0,.08,0,.78,.43,.74);ball(hat,go
 import {products,symbols} from './props.js'
 const kit={T,ball,box,group,ivory,pink,mint,wood,gold,brown,star}
 const {apple,milk:milkBottle,cake,paper}=products(kit)
-const rubberDuck=group(washstand,-.42,2.14,.22)
-ball(rubberDuck,gold,0,0,0,.49,.34,.32)
-ball(rubberDuck,gold,-.2,.33,0,.31)
-ball(rubberDuck,'#f79647',-.49,.28,.11,.18,.08,.16)
-ball(rubberDuck,brown,-.3,.4,.29,.049)
-target(rubberDuck,'groom')
 const food=[apple,milkBottle,cake]
 scene.add(...food)
 let meal=-1
@@ -428,11 +420,15 @@ if(tileImage){
   }
  }
 }
-let bubbles=Array.from({length:24},()=>ball(scene,new T.MeshStandardMaterial({color:'#c1faff',transparent:true,opacity:.68}),0,0,0,.16))
 const canvas=r.domElement
 import {furniture} from './playroom.js'
 const toysRoom=furniture(kit,{scene,cam,room,panel,left,right,sides,head,pet,target,shadow,flower,plant,bow,hat,canvas,action,petPart})
-export const homeState=state=>{machine.visible=state.level>=2;shelf.visible=state.equipped.includes('books');toysRoom.sync(state)},playWith=toysRoom.take,putAway=toysRoom.away,companion=toysRoom.focus
+export const homeState=state=>{
+ studyRoom.update(state.open||[])
+ shelf.visible=state.equipped.includes('books')
+ setCoat(!!state.blue)
+ toysRoom.sync(state)
+},playWith=toysRoom.take,putAway=toysRoom.away,companion=toysRoom.focus
 
 let W,start=0,act=''
 let viewportWidth=0,viewportHeight=0,pixelRatio=0
@@ -507,7 +503,7 @@ function rest(t,dt,a,u){
  tail.position.y=.505+.05*lie
  eyes.forEach((e,i)=>{
   const side=i?1:-1
-  closed[i].visible=sleep>.55||['wash','groom','wipe'].includes(a)||stretch>.7
+  closed[i].visible=sleep>.55||['groom','wipe'].includes(a)||stretch>.7
   e.visible=!closed[i].visible
   e.scale.y*=1-.89*sleep
   feet[i].position.x=side*(.397+.46*sit)
@@ -546,7 +542,7 @@ tail.rotation.z=.11+.115*s(t*2.25)
 tail.rotation.y=.15*s(t*1.74)
 ears.forEach((e,i)=>e.rotation.x=.09+.2*Math.pow(Math.max(0,s(t*1.87+i*.77)),24))
 head.rotation.y=.07*s(t*1.4)
-eyes.forEach((e,i)=>{e.scale.y=a=='wash'?.1:Math.min(1,.07+Math.abs(s(t*.91))*13);feet[i].position.y=.219;feet[i].position.z=.34;arms[i].rotation.z=(i?1:-1)*(a=='hi'&&i?m*(2+.46*s(t*14)):-.146)})
+eyes.forEach((e,i)=>{e.scale.y=Math.min(1,.07+Math.abs(s(t*.91))*13);feet[i].position.y=.219;feet[i].position.z=.34;arms[i].rotation.z=(i?1:-1)*(a=='hi'&&i?m*(2+.46*s(t*14)):-.146)})
 rest(t,dt,a,u)
 enjoy(t,dt)
 if(a.startsWith('show-')){
@@ -600,8 +596,6 @@ if(a==='belly'){
  head.rotation.z+=m*.21*s(u*8)
  arms.forEach((o,i)=>o.rotation.z+=(i?1:-1)*m*(.78+.28*s(10*u)))
 }
-rubberDuck.rotation.z=.095*sin(t*2.4)
-toysRoom.grooming(a,u,m)
 toysRoom.animate(t,dt,roomNight,current,arms,base)
 food.forEach((o,i)=>{
  o.visible=a==='eat'&&i===meal
@@ -611,7 +605,6 @@ food.forEach((o,i)=>{
  o.rotation.z=i===1?f*.84:.12*s(u*5)
  o.scale.setScalar(.93*smooth(u,0,.37)*(1-smooth(u,1.34,2.22)))
 })
-bubbles.forEach((b,i)=>{b.visible=a=='wash';if(b.visible)b.position.set(1.35*s(i*21+u),((u+i*.31)%2)*2,1.53)})
 resize();orbit(dt);r.render(scene,cam)}
 requestAnimationFrame(frame)
 // Track strokes in the projected head ellipse, including when lying down.
@@ -639,7 +632,7 @@ function stroke(e){
 let yaw=0,destination=0,drag=null
 const turn=PI/2
 import {picture} from './pictures.js'
-const roomNames=['小屋','荣誉墙','照顾区','惊喜与装扮区']
+const roomNames=['小屋','绘本和荣誉墙','冰箱和扭蛋机','神秘帐篷']
 const roomAt=step=>((step%4)+4)%4
 let current=-1
 const fill=new T.DirectionalLight(0xfff9ed,0)

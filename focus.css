@@ -166,28 +166,22 @@ body:has(#guide:not([hidden]),#story-intro,dialog[open]) .room-turns,body[data-h
 #returnToy:active{transform:translate(-50%,2px) scale(.95)}
 #toast{pointer-events:none}
 
-/* Care, food and reward controls share the child's existing illustrated icons. */
-.familyBar{display:flex;gap:8px;justify-content:center;margin:12px 0;flex-wrap:wrap}
-.familyBar button,.growWallet,.pantryItem .stockBtn{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 11px;font-size:15px;background:#e0f5e9;color:#176957}
-.familyBar img.figurine{width:34px;height:34px}
+/* Permanent snacks */
+.growWallet{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 11px;font-size:15px;background:#e0f5e9;color:#176957}
 .growWallet{margin:10px auto;width:max-content;padding:5px 15px;border-radius:20px;background:#ffeec7;color:#824729}
-dialog:is([data-page=feed],[data-page=groom]){width:min(94vw,500px);background:#fff9ec}
+dialog[data-page=feed]{width:min(94vw,500px);background:#fff9ec}
 .pantry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;position:relative;margin:16px auto 10px;padding:16px 10px;background:linear-gradient(#c7ebe0,#e4f7ee);border:5px solid #80c5b6;border-radius:26px;box-shadow:inset 0 4px 8px #27766530,0 5px #479b89}
-.pantry.bathing{background:linear-gradient(#c6ecff,#f2f7fa);border-color:#95cce2;box-shadow:inset 0 4px 10px #3470ab22,0 5px #659eb9}
-.pantryItem{min-width:0;display:grid;gap:10px;grid-template-rows:1fr auto}
 .pantry button{padding:9px 2px;min-width:0;font-size:clamp(14px,4vw,17px);border-radius:19px;line-height:1.4;box-shadow:0 3px #b0cfc0,0 6px 10px #44998322;border:2px solid white}
 .pantry .hasFood{background:#ffefbd}
 .pantry i{height:auto;margin:0 auto 5px}
 .pantry i .figurine{display:block;width:min(17vw,86px);height:min(17vw,86px);margin:auto}
 .pantry button small{display:block;font-size:13px;font-weight:700;color:#7a593e;margin:4px auto 0}
-.pantry .stockBtn{font-size:15px;background:#fffdf7;padding:6px 0;min-height:44px}
-.pantry .stockBtn img{width:20px;height:20px}
 .careNote{font-size:14px;line-height:1.55;margin:16px 0 8px}
 dialog[data-page=shop] .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:14px;border-radius:19px;padding:4px 0}
 .tabs button img.figurine{height:30px;width:30px}
 dialog[data-page=shop] .shelves{grid-template-columns:repeat(3,minmax(0,1fr))}
 dialog[data-page=shop] .shelves button{font-size:clamp(14px,4vw,16px);min-width:0}
-@media(max-width:380px){.pantry{gap:5px;padding:9px 5px}.pantry button small{font-size:11px}.familyBar button{padding:6px;font-size:13px}}
+@media(max-width:380px){.pantry{gap:5px;padding:9px 5px}.pantry button small{font-size:11px}}
 @media(max-height:500px){.pantry i .figurine{height:42px;width:42px}.pantry{margin:6px auto;padding:6px}.tabs button img.figurine{width:23px;height:23px}dialog[data-page=shop] .tabs button{flex-direction:row;font-size:13px}.careNote{margin-top:10px}.growWallet{margin:6px auto}}
 
 /* Surprise machine and collection */
@@ -212,4 +206,74 @@ dialog[data-page=shop] .shelves button{font-size:clamp(14px,4vw,16px);min-width:
  .capsuleStage.reveal>img{animation:popGift .62s ease-out}
  @keyframes popGift{0%{transform:translateY(32px) scale(.2) rotate(-20deg)}55%{transform:translateY(-6px) scale(1.15) rotate(8deg)}82%{transform:scale(.96)}100%{transform:none}}
 }
-@media(max-width:420px){.familyBar{gap:4px}.familyBar button{padding:5px;font-size:13px}.familyBar button img.figurine{width:25px;height:25px}}
+
+/* Fixed study, companions, and milestone gifts */
+.blueKitty{filter:hue-rotate(182deg) saturate(.43) brightness(.93);display:inline-block}
+.blueKitty img.figurine{display:block}
+.roomGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:15px 0}
+.roomGrid>*,.welcomeGift{font-size:16px;border:2px solid white;border-radius:24px;background:#f9eacb;min-width:0;overflow-wrap:anywhere;padding:9px 5px;line-height:1.5}
+.roomGrid .ready:nth-child(1),.roomGrid .chosen{background:#d8f3eb}
+.roomGrid .ready:nth-child(2){background:#ffe2d3}
+.roomGrid .ready:nth-child(4){background:#dceafc}
+.roomGrid .chosen{border-color:#67c7b0}
+.roomGrid .waiting{background:#f4ecdb}
+.roomGrid .waiting i{filter:saturate(.7)}
+.roomGrid .waiting small,.roomGrid .ready small,.roomGrid .chosen small{background:#fffaf1;display:block;margin:3px auto;width:fit-content;padding:1px 11px;border-radius:15px;color:#835737}
+.roomGrid .ready small,.roomGrid .chosen small{color:#117960}
+.roomGrid i img.figurine{width:clamp(48px,11dvh,75px);height:clamp(48px,11dvh,75px)}
+.roomGrid i{display:flex;align-items:center;justify-content:center}
+.roomGrid .futureFriend{background:#f6efe0;border:2px dashed #dac3a6;display:grid;justify-content:center;align-content:center;gap:6px;min-height:106px}
+.futureFriend i{border-radius:50%;width:52px;height:52px;background:#e6d7c4;color:white;filter:none;margin:auto}
+.roomGrid .sign,.shelves .sign{width:16px;height:16px;vertical-align:-3px}
+.lockText{background:#f5e7d1;border-radius:21px;padding:6px 16px;display:inline-flex;align-items:center;gap:5px}
+.studioTabs button{display:flex;gap:4px;align-items:center;justify-content:center;min-height:46px}
+.progressLine,.giftText{font-size:15px;margin:14px 0}
+.welcomeGift{display:block;margin:10px auto;padding:8px 14px;background:#fff0be;border:2px solid #f4cf78}
+dialog[data-page=study] .row{margin:0}
+dialog[data-page=study] .row button{font-size:15px}
+dialog[data-page=locked] .prize img{width:93px;height:93px}
+@media(max-width:380px){.studioTabs button{font-size:14px}.studioTabs button img.figurine{width:24px;height:24px}.roomGrid{gap:9px}.progressLine{font-size:13px}}
+@media(max-height:520px){
+ dialog:is([data-page=study],[data-page=cats]){width:min(96vw,670px);padding:10px 15px}
+ dialog:is([data-page=study],[data-page=cats]) :is(.tabs,.progressLine,.roomGrid){margin:6px 0}
+ .roomGrid:not(.scenes){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .roomGrid>*{font-size:14px;padding:4px 1px}
+ .roomGrid i img.figurine{height:42px;width:42px}
+ .studioTabs button{min-height:36px}
+ dialog[data-page=study] .row button{padding:7px 11px}
+}
+/* One square sheet, six 3:2 pages. Slight inset eliminates neighboring edge pixels. */
+.bookArt{position:relative;overflow:hidden;border-radius:17px;aspect-ratio:1.5;width:100%;isolation:isolate;pointer-events:none}
+.bookArt img{position:absolute;width:202%;height:303%;max-width:none;top:calc(-.5% - var(--row)*101%);left:calc(-.5% - var(--col)*101%);object-fit:fill}
+button.bookCover{padding:10px 10px 18px 17px;display:block;margin:17px auto 22px;width:min(90%,49dvh,340px);border-radius:9px 24px 24px 9px;background:#ffd7a1;border-left:10px solid #ec825b;box-shadow:inset 0 1px white,0 3px #fff8d9,0 5px #e1bb8a,0 9px #e68765,0 15px 18px #91431926}
+.bookCover strong{display:block;font-size:21px;margin:13px 0 7px}
+.bookCover small{font-size:15px;color:#835035}
+dialog[data-page=read]{width:min(94vw,780px,calc(145dvh - 345px));padding:16px 21px 20px;background:#fffaec}
+dialog[data-page=read] .line{margin-bottom:10px}
+.spread{touch-action:pan-y;overflow:hidden}
+.spread p{line-height:1.62;font-size:clamp(16px,min(3.8vw,2.9dvh),23px);margin:14px 0 12px}
+.readControls{display:flex;align-items:center;justify-content:center;gap:12px}
+.readControls button{display:grid;place-items:center;padding:9px;border-radius:50%;width:50px;height:50px}
+.readControls .sign{width:26px;height:26px}
+.readControls .nextPage svg{transform:rotate(180deg)}
+.readControls .primary{border-radius:28px;width:82px}
+.readControls strong{min-width:60px;font-variant-numeric:tabular-nums}
+.readAloud[aria-pressed=true]{background:#ffe096}
+.audioNote:not(:empty){margin:10px 0 2px}
+dialog[data-page=bookDone] .bookArt{max-width:min(350px,47dvh);margin:16px auto}
+@media(prefers-reduced-motion:no-preference){.spread .bookArt{animation:leafIn .32s ease-out;transform-origin:left center}@keyframes leafIn{0%{opacity:.5;transform:perspective(750px) rotateY(16deg)}100%{opacity:1;transform:none}}}
+@media(max-height:585px) and (orientation:landscape){
+ dialog[open][data-page=read]{display:grid;grid-template-columns:1.12fr 1fr;grid-template-rows:auto 1fr auto;align-items:center;width:min(97vw,940px);max-height:96dvh;padding:12px 14px 15px;gap:4px 15px;border-radius:22px}
+ dialog[data-page=read] .line{grid-area:1/2;margin:0}
+ .spread{display:contents}
+ .spread .bookArt{grid-area:1/1/4/2;max-width:129dvh}
+ .spread p{grid-area:2/2;margin:0;font-size:clamp(15px,2.35vw,21px);line-height:1.52}
+ .readControls{grid-area:3/2;gap:6px}
+ .readControls button{width:44px;height:44px}
+ .readControls .primary{width:58px}
+ .readControls strong{min-width:42px;font-size:14px}
+ .audioNote{grid-area:4/2}
+ dialog[open][data-page=library] .bookCover{width:min(70%,60dvh);margin:6px auto 11px;padding:7px}
+ .bookCover strong,.giftText{margin:6px 0;font-size:15px}
+}
+@media(max-width:600px) and (orientation:portrait){dialog[data-page=read]{width:96vw;padding:13px 12px 19px}.readControls{gap:8px}.spread p{font-size:clamp(15px,4.4vw,20px)}}

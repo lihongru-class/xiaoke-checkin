@@ -8,14 +8,14 @@ const js=site?fs.readFileSync('bundle.js','utf8'):require('esbuild').buildSync({
 let shell=fs.readFileSync('shell.html','utf8')
 if(!site)shell=shell.replace(/<link rel="(manifest|preload)"[^>]*>/g,'')
 let html=shell+'<script>\n'+js+'</script>\n'
-const mime={webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',png:'image/png',mp3:'audio/mpeg',wav:'audio/wav'}
+const mime={jpg:'image/jpeg',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',png:'image/png',mp3:'audio/mpeg',wav:'audio/wav'}
 const embedded=new Set()
-html=html.replace(/\.\/(story-art|brand)\/([\w.-]+)\.(webp|gif|svg|png|mp3|wav)\b/g,(url,dir,name,ext)=>{
+html=html.replace(/\.\/(story-art|brand)\/([\w.-]+)\.(jpg|webp|gif|svg|png|mp3|wav)\b/g,(url,dir,name,ext)=>{
  if(site&&dir==='brand')return url
  embedded.add(url)
  return 'data:'+mime[ext]+';base64,'+fs.readFileSync(url).toString('base64')
 })
-for(const name of ['01-empty.webp','01-hidden.webp','02-kitten.webp','03-friends.webp','04-invitation.webp','first-line.mp3','page-turn.wav']){
+for(const name of ['tangerine.jpg','01-empty.webp','01-hidden.webp','02-kitten.webp','03-friends.webp','04-invitation.webp','first-line.mp3','page-turn.wav']){
  if(!embedded.has('./story-art/'+name))throw Error('Missing story asset: '+name)
 }
 if(html.includes('./story-art/'))throw Error('Unexpected external story dependency')

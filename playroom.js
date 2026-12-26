@@ -123,7 +123,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  }
  mount(pet,bell,0,1.14,.89);mount(head,specs,0,.04,1.48)
  mount(room,pot,-2.04,1.64,-5.31,.43)
- mount(sides[3],frame,2.05,4.42,-7.65,1.16)
+ mount(sides[3],frame,2.46,5.66,-7.65,.92)
  mount(room,lamp,1.94,1.58,-5.34,.82)
  mount(scene,mat,0,.242,0)
  // A wooden clock with an enamel face and two independent hands.
@@ -159,7 +159,8 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  star(charm,0,-.154,0,.14)
  target(bottle,'wish')
  box(bottle,ivory,-.305,.61,.358,.045,.36,.02)
- const honors=group(sides[1],0,3.62,-7.24)
+ const honors=group(sides[1],2.12,3.36,-7.24)
+ honors.scale.setScalar(.61)
  box(honors,wood,0,0,0,7.21,4.52,.28,.14)
  box(honors,'#ffe6b4',0,0,.16,6.91,4.19,.14)
  box(honors,wood,0,-2.26,.27,7.58,.15,.64)
@@ -315,8 +316,13 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
  away()
  function take(key){
   away();id=key
+  for(let i=returning.length-1;i>=0;i--)if(returning[i].key===key){
+   returning[i].model.removeFromParent();returning.splice(i,1)
+  }
   const o=props.find(p=>p.key===key)
-  if(o){o.from=null;o.loose.rotation.z=o.angle}
+  if(o){o.from=null;o.loose.rotation.z=o.angle
+   if(key==='comb'||key==='cloth')o.loose.rotation.set(slots[key][4],-slots[key][5],o.angle)
+  }
   held=copy(scene,key,-1.7,1,2.5,1);held.visible=true
   arrange()
   action('hi')
@@ -381,7 +387,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   if(side===0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    const model=held.clone()
    scene.add(model)
-   returning.push({model,start:model.position.clone(),age:0})
+   returning.push({key:id,model,start:model.position.clone(),age:0})
   }
   window.tidy(id)
  }
@@ -493,7 +499,32 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
    })
   }
  }
+ // Animate the placed mesh itself. Its saved destination already exists in case
+ // the page is closed mid-stroke. No prop clone or hidden hit target is left behind.
+ const tip=new T.Vector3()
+ function strokeToy(o,dt){
+  const comb=o.key==='comb',t=o.elapsed+=dt
+  const toHead=T.MathUtils.smoothstep(t,0,.34)
+  const drop=T.MathUtils.smoothstep(t,1.77,2.36)
+  const sweep=Math.sin(t*6.4)
+  if(comb)tip.set(.54*sweep,1.38-.074*sweep*sweep,.49)
+  else tip.set(.46*sweep,-.32+.17*Math.sin(t*8),1.59)
+  head.localToWorld(tip)
+  const obj=o.loose
+  obj.position.lerpVectors(o.from,tip,toHead)
+  if(t<1.77)o.release=obj.position.clone()
+  else obj.position.lerpVectors(o.release||tip,o.home,drop)
+  obj.position.y+=.18*Math.sin(Math.PI*drop)
+  const active=toHead*(1-drop)
+  obj.rotation.x=(comb?-.94:0)*(1-active)
+  obj.rotation.y=(comb?.26:.31)*(1-active)
+  obj.rotation.z=-.22*sweep*active
+  o.shade.visible=drop>.75
+  if(comb)hat.visible=!held&&drop>.15&&inventory.equipped.includes('hat')
+  if(drop===1)o.from=null
+ }
  function animate(t,dt,night,side,arms,base){
+  hat.visible=id!=='hat'&&inventory?.equipped.includes('hat')||false
   together(t,dt,night,arms,base)
   for(let i=returning.length-1;i>=0;i--){
    const item=returning[i],u=Math.min(1,(item.age+=dt)/.42)
@@ -517,7 +548,10 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   bell.position.copy(bow.position);bell.scale.copy(bow.scale)
   for(const o of props){
    if(o.placed)o.shade.visible=o.loose.visible=!o.onFurniture||side===0
-   if(!o.from)continue
+   if(!o.from||!o.placed)continue
+   if(o.key==='comb'||o.key==='cloth'){
+    strokeToy(o,dt);continue
+   }
    const f=Math.min(1,(o.elapsed+=dt)/.83)
    const obj=o.loose
    obj.position.lerpVectors(o.from,o.home,1-(1-f)**2)
@@ -546,14 +580,5 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   pet.rotation.y+=turn*.19
   if(aim)head.rotation.z+=.16*Math.sin(t*9)
  }
- const careProps={groom:copy(scene,'comb',0,0,0,1.14),wipe:copy(scene,'cloth',0,0,0,1.16)}
- function grooming(a,t,m){
-  for(const [name,o] of Object.entries(careProps)){
-   o.visible=a===name&&m>.05
-   if(!o.visible)continue
-   o.position.set((a==='groom'?.89:1.13)*Math.sin(t*5),a==='groom'?3.69+.19*Math.cos(t*5):2.56+.32*Math.cos(t*5),1.87)
-   o.rotation.z=-.25*Math.sin(t*5);o.scale.setScalar(m*1.1)
-  }
- }
- return {grooming,sync,layout:arrange,away,take,pickUp,animate,models,down,move,up,dial,frame,focus:x=>{coach=x},awake:()=>coach||held||guide}
+ return {sync,layout:arrange,away,take,pickUp,animate,models,down,move,up,dial,frame,focus:x=>{coach=x},awake:()=>coach||held||guide}
 }

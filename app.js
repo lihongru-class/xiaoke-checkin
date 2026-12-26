@@ -1,4 +1,5 @@
-import {release,menu,pantry,stock,restock,care,draw,surprises,collection,chances} from './growth.js'
+import {reader} from './storybook.js'
+import {release,rooms,menu,study,unlocked,needed,blue,chooseCat,hasFood,buyFood,feed,draw,surprises,collection,chances} from './growth.js'
 import {listFor,planned,shift,initBook,remember,post,settle,reverse,active,realLimit,begin,logTime,left} from './journal.js'
 import focusCSS from './focus.css'
 const focusStyle=document.createElement('style')
@@ -16,11 +17,12 @@ const CLOUDBASE_PUBLISHABLE_KEY=typeof __CLOUDBASE_PUBLISHABLE_KEY__==='string'?
 const demo=location.hash==='#demo'||location.protocol==='file:'||location.hostname.endsWith('.githack.com')
 document.title='小可打卡 · '+release
 const tour=demo&&new URLSearchParams(location.search).has('tour')
+const starter=demo&&new URLSearchParams(location.search).has('start')
 const storyDemo=demo&&new URLSearchParams(location.search).has('story')
 const cloud=!demo&&CLOUDBASE_ENV_ID&&CLOUDBASE_PUBLISHABLE_KEY?cloudbase.init({persistence:'local',env:CLOUDBASE_ENV_ID,region:CLOUDBASE_REGION,accessKey:CLOUDBASE_PUBLISHABLE_KEY}):null
 const auth=cloud?cloud.auth:null
 const rdb=cloud?cloud.rdb():null
-const LEGACY_KEY=demo?'focus.empty':'xiaoke.1',GUEST_KEY=tour?'xiaoke.tour.'+release+(location.search.includes('qa')?'.qa':''):storyDemo?'xiaoke.focus.story':demo?(location.search==='?qa'?'xiaoke.focus.qa':'xiaoke.focus.demo'):'xiaoke.guest',ACCOUNT_KEY_PREFIX='xiaoke.account.',PENDING_KEY_PREFIX='xiaoke.pending.'
+const LEGACY_KEY=demo?'focus.empty':'xiaoke.1',GUEST_KEY=starter?'xiaoke.starter.'+release+(location.search.includes('qa')?'.qa':''):tour?'xiaoke.tour.'+release+(location.search.includes('qa')?'.qa':''):storyDemo?'xiaoke.focus.story':demo?(location.search==='?qa'?'xiaoke.focus.qa':'xiaoke.focus.demo'):'xiaoke.guest',ACCOUNT_KEY_PREFIX='xiaoke.account.',PENDING_KEY_PREFIX='xiaoke.pending.'
 const $=q=>document.querySelector(q),dlg=$('dialog'),day=()=>new Date().toLocaleDateString('sv-SE')
 function defaultState(){
  return {coins:35,tickets:0,items:[0,0,0,0,0,0],xp:0,sound:true,days:{},tasks:habits(),places:{},owned:[],equipped:[],medals:{},hooks:[],confirm:[],guide:false,bedtime:{enabled:true,on:'07:00',off:'20:30'}}
@@ -39,16 +41,16 @@ function normalizeState(raw){
 function loadStored(sk){
  try{return normalizeState(JSON.parse(localStorage.getItem(sk)||'null'))}catch{return defaultState()}
 }
-if(!tour&&!localStorage.getItem(GUEST_KEY)&&localStorage.getItem(LEGACY_KEY)){
+if(!tour&&!starter&&!localStorage.getItem(GUEST_KEY)&&localStorage.getItem(LEGACY_KEY)){
  localStorage.setItem(GUEST_KEY,localStorage.getItem(LEGACY_KEY))
  localStorage.removeItem(LEGACY_KEY)
 }
 let storageKey=GUEST_KEY
 let s=loadStored(GUEST_KEY)
-if(tour&&!localStorage.getItem(GUEST_KEY)){
+if(tour&&!starter&&!localStorage.getItem(GUEST_KEY)){
  // Separate, illustrative family history. No credentials or cloud requests.
- initBook(s,shift(day(),-6))
- for(let i=6;i>0;i--)settle(s,shift(day(),-i),s.tasks.map(t=>t.id),'quick')
+ initBook(s,shift(day(),-16))
+ for(let i=16;i>0;i--)settle(s,shift(day(),-i),s.tasks.map(t=>t.id),'quick')
 }
 if(demo&&!storyDemo&&!s.adopted)Object.assign(s,{guide:true,adopted:true,profile:{childName:'小可',petName:'小橘'}})
 let today,mode='',voice='',timeout
@@ -427,7 +429,7 @@ function initAuth(){
  return authInFlight
 }
 const nightMode=()=>document.body.dataset.night==='true'
-const petName=()=>s.profile?.petName||'小橘'
+const petName=()=>blue(s)?'小蓝':s.profile?.petName||'小橘'
 const stars=n=>iconHTML('⭐')+' '+n
 const progress=()=>s.wish?Math.max(0,Math.min(s.wish.goal,count(s)-s.wish.start)):0
 const placeNames={floor:'地上',table:'圆桌上',top:'柜顶',upper:'上层',lower:'下层',box:'箱里'}
@@ -437,10 +439,10 @@ function render(){
  today=s.days[day()]??={done:[],alerts:[]}
  award(s,day())
  initBook(s,day())
- pantry(s)
+ study(s,day())
  const all=listFor(s,day()),n=all.filter(t=>today.done.includes(t.id)).length,l=rank(s)
  dress(s.hat,s.rose,1)
- $('#profile').innerHTML='<i>'+iconHTML('cat')+'</i><div><span class=pet-name></span><small><meter min=0 max="'+(levels[l]||count(s)||1)+'" value="'+count(s)+'"></meter> Lv.'+l+'</small></div>'
+ $('#profile').innerHTML='<i>'+catIcon()+'</i><div><span class=pet-name></span><small><meter min=0 max="'+(levels[l]||count(s)||1)+'" value="'+count(s)+'"></meter> Lv.'+l+'</small></div>'
  $('#profile .pet-name').textContent=petName()
  $('#money').innerHTML=stars(s.coins)
  $('#sound').innerHTML=art(s.sound?'sound':'mute')
@@ -449,7 +451,7 @@ function render(){
  $('#quickClock').innerHTML=glyph('clock')+(s.timer?'<span id="miniTime">'+mmss(left(s.timer))+'</span>':'<span>专注</span>')
  $('#quickClock').classList.toggle('ticking',!!s.timer)
  updateRoom(all,today.done)
- homeState({level:l,places:s.places,equipped:s.equipped,owned:s.owned,medals:s.medals,hooks:s.hooks,wish:s.wish,progress:progress(),guide:tutorial})
+ homeState({open:s.book.study.open,blue:blue(s),places:s.places,equipped:s.equipped,owned:s.owned,medals:s.medals,hooks:s.hooks,wish:s.wish,progress:progress(),guide:tutorial})
  document.body.dataset.loose=Object.values(s.places).some(placed)?'yes':'no'
  document.body.dataset.holding=holding
  const remaining=all.length-n
@@ -489,7 +491,7 @@ function page(m,title,msg,body){
  companion(false);focusTask=m==='dial'
 dlg.dataset.page=m;dlg.classList.toggle('login-dialog',m==='login');dlg.setAttribute('aria-label',title);mode=m;dlg.innerHTML='<div class=line>'+btn('repeat',art('sound'))+'<h2>'+title+'</h2>'+btn('close','✕')+'</div>'+body
 decorate(dlg);dlg.querySelector('[data-a=repeat]').hidden=!recordings[msg];dlg.querySelector('[data-a=repeat]').setAttribute('aria-label','再听一遍');if(!dlg.open)dlg.showModal();dlg.scrollTop=0;speak(msg)}
-function close(){companion(false);focusTask=false;stopVoice();mode='';dlg.close();render()}
+function close(){bookReader.reset();companion(false);focusTask=false;stopVoice();mode='';dlg.close();render()}
 dlg.oncancel=e=>{e.preventDefault();close()}
 // Cut holes in one translucent layer so the original controls remain operable.
 function markGuide(){
@@ -560,7 +562,7 @@ function guideClick(b){
  if(b.dataset.a==='guideEnd')guide(0)
  else if(b.dataset.a==='guideNext'||b.id==='tasks'&&tutorial===3||b.dataset.a==='store'&&tutorial===4){
   if(tutorial===1)window.pat()
-  else if(tutorial===2)window.used('comb')
+  else if(tutorial===2){action('hi');window.used('comb')}
   else guide(tutorial===5?0:tutorial+1)
  }
  return true
@@ -594,7 +596,7 @@ window.pat=(part='head')=>{
  interact('pat',1,night?'呼噜呼噜…':line,!night&&recordings[line]?line:'')
 }
 window.used=(id,location)=>{
- if(tutorial===2){action('joy');guide(3);return}
+ if(tutorial===2){guide(3);return}
  if(tutorial||!available(s,id))return
  const c=catalog.find(x=>x.id===id)
  if(!c)return
@@ -633,6 +635,7 @@ function finishPlay(){
  render()
 }
 const marks={
+ lock:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/>',
  ok:'<path d="m5 12 5 5L20 6"/>',
  clock:'<circle cx="12" cy="13" r="9"/><path d="M12 8v5l4 2M9 2h6"/>',
  check:'<rect x="4" y="4" width="16" height="18" rx="4"/><rect x="9" y="2" width="6" height="4" rx="2" fill="#ffcf68"/><path d="m8 13 3 3 5-6"/>',
@@ -646,6 +649,9 @@ const marks={
 }
 const glyph=k=>'<svg class="sign" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+marks[k]+'</svg>'
 const keyBtn=(code,title,html,cls='')=>'<button type="button" data-a="'+code+'" aria-label="'+esc(title)+'" class="'+cls+'">'+html+'</button>'
+const bookReader=reader({page,btn,keyBtn,glyph,iconHTML,save,getState:()=>s,mode:()=>mode,stopVoice,flip:()=>{
+ if(s.sound&&!nightMode()){pageTurnSound.currentTime=0;pageTurnSound.play().catch(()=>{})}
+}})
 const taskIcon=t=>iconHTML(t.icon)||iconHTML('⭐')
 const pending=k=>listFor(s,k).filter(t=>!s.days[k]?.done.includes(t.id))
 let boardDate='',selection=new Set(),parentBoard=false,afterGate=null
@@ -681,7 +687,7 @@ function grant(ids,source='quick',adult=false,k=boardDate){
  const items=pending(k).filter(t=>ids.includes(t.id))
  if(!items.length)return tasks()
  if(!adult&&(k!==day()||items.some(t=>t.adult)))return gate(()=>grant(ids,source,true,k))
- const tickets=chances(s),before=rank(s),old=progress(),res=settle(s,k,ids,source,adult)
+ const previous=[...s.book.study.open],tickets=chances(s),before=rank(s),old=progress(),res=settle(s,k,ids,source,adult)
  if(!res)return tasks()
  if(s.timer&&((s.timer.date===k&&ids.includes(s.timer.id))||source==='link')){
   logTime(s,day())
@@ -690,9 +696,10 @@ function grant(ids,source='quick',adult=false,k=boardDate){
  }
  const earned=award(s,k)
  render()
+ const gift=s.book.study.open.filter(k=>!previous.includes(k)).map(k=>btn(k,approach(rooms[k].icon)+' '+rooms[k].gift,'welcomeGift')).join('')
  const full=s.wish&&old<s.wish.goal&&progress()===s.wish.goal
  page('win','做到了！','打卡成功！','<div class="trophy">'+iconHTML(res.bonus?'medal1':items[0].icon)+'</div><div class="gain">'+iconHTML('⭐')+' +'+res.value+'</div><p>'+esc(items.length===1?items[0].name:'一次完成 '+res.n+' 件事')+(res.bonus?' · 含全勤 +'+res.bonus:'')+'</p>'+
- (chances(s)>tickets?btn('surprise',iconHTML('🎟️')+' 扭蛋 +'+(chances(s)-tickets)):'')+
+ gift+(!gift&&chances(s)>tickets?btn('surprise',iconHTML('🎟️')+' 扭蛋 +'+(chances(s)-tickets)):'')+
  (rank(s)>before?'<strong>升级啦！ Lv.'+rank(s)+'</strong>':'')+(full?btn('wish','许愿瓶满啦'):'')+(earned.length?btn('history',iconHTML('medal0')+' 新勋章'):'')+
  '<div class="row">'+btn('home',iconHTML('🏠')+' 回小屋')+btn(k===day()?'tasks':'dates',glyph('check')+' '+(k===day()?'今日任务':'日历'),'primary')+'</div>')
  if(!nightMode()&&!matchMedia('(prefers-reduced-motion:reduce)').matches)sparks(dlg)
@@ -779,7 +786,7 @@ function wallet(adult=false){
  const list=[...s.book.records].reverse()
  page(adult?'ledger':'purse','星星账本','','<div class="balance">'+stars(s.coins)+'</div><p>可兑换现实奖励 '+realLimit(s)+' 颗星</p>'+
  (adult?'<div class="row">'+btn('money:real',glyph('gift')+' 现实兑换','primary')+btn('money:add','＋ 奖励')+btn('money:sub','－ 扣减')+'</div>':btn('store',art('store')+' 百宝柜','primary')+' '+btn('openLedger','家长管理'))+
- '<div class="paper">'+(list.map(r=>'<div><span>'+esc(r.note)+'<small>'+r.date+' · '+({real:'现实兑换',add:'家长奖励',sub:'手动扣减',task:r.source==='batch'?'补卡':'任务',bonus:'全勤',opening:'期初',shop:'百宝柜',reverse:'修正',pet:'互动'}[r.kind]||'')+' · 余 '+r.balance+'</small></span><b>'+(r.delta>0?'+':'')+r.delta+'</b>'+(adult&&active(s,r)&&['add','sub','real','task'].includes(r.kind)?btn('undo:'+r.id,'撤销'):'')+'</div>').join('')||'还没有记录')+'</div>'+(adult?btn('manage','返回家长设置'):''))
+ '<div class="paper">'+(list.map(r=>'<div><span>'+esc(r.note)+'<small>'+r.date+' · '+({real:'现实兑换',add:'家长奖励',sub:'手动扣减',task:r.source==='batch'?'补卡':'任务',bonus:'全勤',opening:'期初',shop:'百宝柜',refund:'退回',reverse:'修正',pet:'互动'}[r.kind]||'')+' · 余 '+r.balance+'</small></span><b>'+(r.delta>0?'+':'')+r.delta+'</b>'+(adult&&active(s,r)&&['add','sub','real','task'].includes(r.kind)?btn('undo:'+r.id,'撤销'):'')+'</div>').join('')||'还没有记录')+'</div>'+(adult?btn('manage','返回家长设置'):''))
 }
 function money(kind){
  const limit=kind==='real'?realLimit(s):kind==='add'?99999:s.coins
@@ -820,55 +827,84 @@ function manage(){
 }
 function toyBox(){
  const body=catalog.map((c,i)=>{
-  if(c.id==='bath'||c.tab>1||!available(s,c.id))return ''
+  if(c.tab>1||!available(s,c.id))return ''
   const loc=s.places[c.id],place=placeNames[loc?.surface||loc]||'圆桌上'
   return card('use:'+i,iconHTML(c.icon||c.id),c.name,place+' · 拿起来','mine')
  }).join('')
  page('care','玩具箱','','<p>拿出来后，点地面、圆桌或柜子摆放</p><div class="grid shelves">'+body+'</div><small>轻点放下的玩具收好，按住拖动就能换位置</small>')
 }
-function familyBar(){
- return '<div class="familyBar">'+btn('feed',iconHTML('fridge')+' 小冰箱')+btn('groom',iconHTML('🫧')+' 护理')+btn('surprise',iconHTML('machine')+' 扭蛋'+(chances(s)?' ×'+chances(s):''))+'</div>'
+function approach(icon){
+ return icon==='blue'?catIcon(true):iconHTML(icon)
 }
-const careKeys=['comb','cloth','bath']
-function caring(tab){
- const feed=tab==='feed',todayKey=day(),done=pantry(s).history[todayKey]||{}
- const view=feed?menu.map((f,i)=>{
-  const n=stock(s,i,todayKey),free=i===0&&pantry(s).freeDate!==todayKey
-  return '<div class="pantryItem">'+card(n?'serve:'+i:'order:'+i,iconHTML(f.icon),f.name,n?(free?'今天免费':'喂一份')+' · ×'+n:'还没有',n?'hasFood':'')+
-   btn('order:'+i,rank(s)<f.level?'Lv.'+f.level:'＋ '+stars(f.cost),'stockBtn')+'</div>'
- }).join(''):careKeys.map((key,i)=>{
-  const c=catalog.find(c=>c.id===key)
-  return card(available(s,key)?'groomNow:'+i:'buy:'+catalog.indexOf(c),iconHTML(c.icon||key),['梳梳毛','擦一擦','泡泡浴'][i],available(s,key)?(done[key]?'✓ '+done[key]+' 次':'开始'):rank(s)<c.level?'Lv.'+c.level+' 解锁':stars(c.cost))
+function catIcon(gray=blue(s)){
+ return gray?'<span class="blueKitty">'+iconHTML('cat')+'</span>':iconHTML('cat')
+}
+function studioTabs(pageId){
+ return '<div class="tabs studioTabs">'+[['study','🏠','成长'],['cats','cat','猫咪'],['scenes','painting','场景']].map(([id,icon,label])=>btn(id,(icon==='cat'?catIcon():iconHTML(icon))+label,id===pageId?'active':'')).join('')+'</div>'
+}
+function myStudy(){
+ const total=count(s),l=rank(s)
+ const facilities=Object.entries(rooms).map(([key,r])=>{
+  const open=unlocked(s,key)
+  const info={feed:'喂点心',surprise:chances(s)?chances(s)+' 张券':'看图鉴',library:'读故事',tent:'换小猫'}
+  return card(key,approach(r.icon),r.name,open?info[key]:glyph('lock')+' Lv.'+r.level,open?'ready':'waiting')
  }).join('')
- page(tab,feed?'小冰箱':'照顾'+esc(petName()),'',
-  '<div class="growWallet">'+stars(s.coins)+'　Lv.'+rank(s)+'</div>'+
-  '<div class="pantry '+(feed?'':'bathing')+'">'+view+'</div>'+
-  '<p class="careNote">'+(feed?'每天送一份苹果，当天享用。兑换的点心可以留到以后。':'梳子和毛巾也可以从玩具箱拿出来，拖给小猫。')+'</p>'+
-  '<div class="row">'+btn('home',iconHTML('🏠')+' 小屋')+btn(feed?'groom':'feed',iconHTML(feed?'🫧':'fridge')+(feed?' 护理':' 小冰箱'),'primary')+'</div>')
+ page('study','我的小屋','',studioTabs('study')+
+  '<p class="progressLine">Lv.'+l+'　已完成 '+total+' 件'+(levels[l]?' · 再做 '+(levels[l]-total)+' 件升级':'')+'</p>'+
+  '<div class="roomGrid">'+facilities+'</div><div class="row">'+btn('history',iconHTML('medal0')+' 荣誉墙')+btn('wish',glyph('gift')+' 许愿瓶')+'</div>')
+}
+function locked(key){
+ const r=rooms[key],n=needed(s,key)
+ page('locked',r.name,'','<div class="prize">'+approach(r.icon)+'</div><strong class="lockText">'+glyph('lock')+' Lv.'+r.level+' · 还差 '+n+' 件任务</strong>'+
+  '<p>'+r.gift+'</p><div class="row">'+btn('study','我的小屋')+btn('tasks',glyph('check')+' 今日任务','primary')+'</div>')
+}
+function cats(){
+ const isBlue=blue(s),open=unlocked(s,'tent')
+ const cat=(gray,name)=>{
+  const active=gray===isBlue
+  return card(active?'home':gray?'chooseBlue':'chooseOrange',catIcon(gray),esc(name),active?'✓ 正在陪你':gray&&!open?glyph('lock')+' Lv.6':gray&&!s.book.study.metBlue?'免费召唤':'一起玩',active?'chosen':'')
+ }
+ const later='<div class="futureFriend"><i>?</i><small>敬请期待</small></div>'
+ page('cats','我的小屋','',studioTabs('cats')+
+  '<div class="roomGrid cats">'+cat(false,s.profile?.petName||'小橘')+cat(true,'小蓝')+later+later+'</div>'+
+  (open?'':'<p>再完成 '+needed(s,'tent')+' 件任务，小蓝就来啦！</p>'))
+}
+function scenes(){
+ page('scenes','我的小屋','',studioTabs('scenes')+'<div class="roomGrid scenes"><div class="chosen"><i>'+iconHTML('🏠')+'</i>小小书房<small>✓ 当前场景</small></div><div class="futureFriend"><i>?</i><small>敬请期待</small></div></div><p>换个地方玩，小猫也会跟着你。</p>')
+}
+function switchFriend(cat){
+ if(mode!=='cats')return
+ if(!chooseCat(s,cat))return locked('tent')
+ if(cat==='blue')s.book.study.metBlue=true
+ close();goRoom(0);action('hi')
+ toast(petName()+'来啦！','嗨，你来啦！')
+}
+function fridge(){
+ const view=menu.map((f,i)=>{
+  const have=hasFood(s,i)
+  return card((have?'serve:':'order:')+i,iconHTML(f.icon),f.name,have?'喂一口':stars(f.cost)+' 永久',have?'hasFood':'')
+ }).join('')
+ page('feed','小冰箱','','<div class="growWallet">'+stars(s.coins)+'</div><div class="pantry">'+view+'</div>'+
+  '<p class="careNote">苹果和猫咪奶是礼物。所有点心都能一直用。</p>')
 }
 function orderFood(i){
  const f=menu[i]
- if(!f)return
- const need=levels[f.level-1]-count(s),ok=need<=0&&s.coins>=f.cost
- page('order',f.name,'','<div class="prize">'+iconHTML(f.icon)+'</div><p>'+(need>0?'再完成 '+need+' 件任务解锁':ok?'用 '+stars(f.cost)+' 换一份，放入冰箱？':'还差 '+stars(f.cost-s.coins))+'</p>'+
- '<div class="row">'+btn('feed','返回')+btn(ok?'restock:'+i:'tasks',ok?'确认兑换':'今日任务','primary')+'</div>')
+ if(!f||!unlocked(s,'feed')||hasFood(s,i))return
+ const ok=s.coins>=f.cost
+ page('order',f.name,'','<div class="prize">'+iconHTML(f.icon)+'</div><p>'+(ok?'用 '+stars(f.cost)+' 换回家？以后随时都能喂。':'还差 '+stars(f.cost-s.coins))+'</p>'+
+ '<div class="row">'+btn('feed','返回')+btn(ok?'buyFood:'+i:'tasks',ok?'确认兑换':'今日任务','primary')+'</div>')
 }
-function careNow(i,feeding){
- const f=menu[i],key=feeding?f?.icon:careKeys[i]
- if(!key||!care(s,key,day()))return caring(feeding?'feed':'groom')
- close();goRoom(0)
- action(feeding?'eat':key==='bath'?'wash':key==='cloth'?'wipe':'groom',feeding?i:-1)
- const line=feeding?f.line:['好舒服呀，再梳一下嘛。','干干净净啦！','泡泡飞起来啦！'][i]
- if(feeding)toast(line)
- else interact(key==='bath'?'wash':'brush',2,line,line)
+function serve(i){
+ if(mode!=='feed'||!feed(s,i,day()))return
+ close();goRoom(0);action('eat',i);toast(menu[i].line)
 }
 function surprise(){
  const n=chances(s),got=collection(s).length,total=surprises.length
- const need=(got+1)*5-count(s),full=got===total
+ const need=levels[rooms.surprise.level-1]+5-count(s),full=got===total
  const note=full?'全套收齐啦！去图鉴点一点，看小猫表演。':
-  n?'每完成 5 件任务送一次，扭蛋不花星星。':'再完成 '+need+' 件任务，就能免费扭一次。'
- const dots=Array.from({length:5},(_,i)=>'<i class="'+(i<(n||full?5:5-need)?'lit':'')+'"></i>').join('')
- page('surprise','小橘的惊喜','',
+  n?'每张券扭一次，不花星星，礼物不重复。':'再完成 '+need+' 件任务，就能拿到最后一张券。'
+ const dots=Array.from({length:total},(_,i)=>'<i class="'+(i<got?'lit':'')+'"></i>').join('')
+ page('surprise','小猫的惊喜','',
   '<div class="capsuleStage"><div class="ticket">'+iconHTML('🎟️')+' × '+n+'</div>'+
    btn(n?'spin':full?'album':'tasks',iconHTML('machine'),'dispenser')+
    '<div class="pips">'+dots+'</div></div><p>'+note+'</p>'+
@@ -885,7 +921,7 @@ function spin(){
  page('opened','收到了！','',
   '<div class="capsuleStage reveal">'+iconHTML(gift.icon)+'</div><h3>'+gift.name+'</h3>'+
   '<p>新动作 · '+gift.move+'　'+collection(s).length+'/'+surprises.length+'</p>'+
-  '<div class="row">'+btn('album',iconHTML('📖')+' 图鉴')+btn('perform:'+i,iconHTML('cat')+' 看表演','primary')+'</div>')
+  '<div class="row">'+btn('album',iconHTML('📖')+' 图鉴')+btn('perform:'+i,catIcon()+' 看表演','primary')+'</div>')
 }
 function album(){
  const got=collection(s)
@@ -898,15 +934,13 @@ function album(){
 }
 function shop(tab=section){
  section=tab
- const labels=['玩具','打理','打扮','装饰','乐园']
- const body=tab===4?card('feed',iconHTML('fridge'),'小冰箱','喂点心')+card('groom',iconHTML('🫧'),'护理','照顾小猫')+card('visitCare',iconHTML('duck'),'照顾区','去看看')+
-  card('surprise',iconHTML('machine'),'扭蛋机',rank(s)<2?'Lv.2 解锁':'免费 × '+chances(s))+
-  card('album',iconHTML('📖'),'惊喜图鉴',collection(s).length+'/'+surprises.length):catalog.map((c,i)=>{
-  if(c.tab!==tab)return ''
+ const labels=[['duck','玩具'],['bow','穿戴'],['lamp','装饰']]
+ const body=catalog.map((c,i)=>{
+  if(Math.max(0,c.tab-1)!==tab)return ''
   const own=available(s,c.id),on=s.equipped.includes(c.id)
-  return card(own?'use:'+i:'buy:'+i,iconHTML(c.icon||c.id),c.name,own?c.id==='bath'?'洗澡':on?'已放好 · 收起':c.tab===2?'试穿':c.tab===3?'布置':'拿起来':rank(s)<c.level?'Lv.'+c.level+' 解锁':stars(c.cost),own?'mine':'')
+  return card(own?'use:'+i:'buy:'+i,iconHTML(c.icon||c.id),c.name,own?on?'已放好 · 收起':c.tab===2?'试穿':c.tab===3?'摆出来':'拿起来':rank(s)<c.level?glyph('lock')+' Lv.'+c.level:stars(c.cost),own?'mine':'')
  }).join('')
- page('shop','百宝柜　'+stars(s.coins),'选一个喜欢的东西吧','<div class=tabs>'+labels.map((v,i)=>btn('tab:'+i,iconHTML(['duck','comb','bow','lamp','fridge'][i])+v,i===tab?'active':'')).join('')+'</div><div class="grid shelves">'+body+'</div><small>'+(tab===4?'小可打卡 · '+release:'兑换一次，一直拥有')+'</small>')
+ page('shop','百宝柜　'+stars(s.coins),'选一个喜欢的东西吧','<div class="tabs">'+labels.map(([icon,v],i)=>btn('tab:'+i,iconHTML(icon)+v,i===tab?'active':'')).join('')+'</div><div class="grid shelves">'+body+'</div><small>兑换一次，一直拥有</small>')
 }
 function wishPage(){
  const w=s.wish,n=progress()
@@ -924,12 +958,15 @@ function wishEdit(fromBottle=false){
  }
 }
 function medals(){
- if(Object.keys(s.medals).length)goRoom(1)
+ goRoom(1)
  const n=count(s),l=rank(s)
- page('history','我的荣誉墙','看看我们一起完成了多少任务','<p>Lv.'+l+'　累计完成 '+n+' 件事'+(levels[l]?' · 还差 '+(levels[l]-n)+' 件升级':'')+'</p>'+familyBar()+'<div class="medals">'+badges.map((x,i)=>btn('badge:'+i,iconHTML('medal'+i)+'<small>'+x+'</small>',s.medals[i]?'':'locked')).join('')+'</div><p>'+btn('wish','许愿瓶')+' '+btn('close',Object.keys(s.medals).length?'看看墙上':'回小屋','primary')+'</p><details><summary>打卡日历</summary>'+Object.entries(s.days).reverse().filter(([,d])=>d.done.length).map(([k,d])=>'<p>'+esc(k)+' · '+d.done.length+' 件</p>').join('')+'</details>')
+ page('history','我的荣誉墙','看看我们一起完成了多少任务','<p>Lv.'+l+'　累计完成 '+n+' 件事'+(levels[l]?' · 还差 '+(levels[l]-n)+' 件升级':'')+'</p>'+btn('study',iconHTML('🏠')+' 我的小屋')+'<div class="medals">'+badges.map((x,i)=>btn('badge:'+i,iconHTML('medal'+i)+'<small>'+x+'</small>',s.medals[i]?'':'locked')).join('')+'</div><p>'+btn('wish','许愿瓶')+' '+btn('close',Object.keys(s.medals).length?'看看墙上':'回小屋','primary')+'</p><details><summary>打卡日历</summary>'+Object.entries(s.days).reverse().filter(([,d])=>d.done.length).map(([k,d])=>'<p>'+esc(k)+' · '+d.done.length+' 件</p>').join('')+'</details>')
 }
 function run(code,fromRoom=false){
 let [a,num]=code.split(':'),i=+num,t=s.tasks[i]
+ if(Object.hasOwn(rooms,a)&&!unlocked(s,a))return locked(a)
+ if(['read','listen','endBook'].includes(a)&&!unlocked(s,'library'))return locked('library')
+ if(['album','spin','perform'].includes(a)&&!unlocked(s,'surprise'))return locked('surprise')
 
 
 switch(a){
@@ -1025,7 +1062,16 @@ case 'up':case 'down':{
  if(s.tasks[j]){s.tasks[i]=s.tasks[j];s.tasks[j]=t;remember(s,day());render();manage()}
  return
 }
-case 'feed':case 'groom':return caring(a)
+case 'study':return myStudy()
+case 'tent':case 'cats':return cats()
+case 'scenes':return scenes()
+case 'chooseOrange':return switchFriend('orange')
+case 'chooseBlue':return switchFriend('blue')
+case 'library':return bookReader.library()
+case 'read':return bookReader.read(i)
+case 'listen':return bookReader.listen()
+case 'endBook':if(mode==='read')return bookReader.end();return
+case 'feed':return fridge()
 case 'surprise':return surprise()
 case 'album':return album()
 case 'spin':return spin()
@@ -1034,30 +1080,26 @@ case 'perform':{
  if(!item||!collection(s).includes(item.id))return
  finishPlay();close();goRoom(0);action('show-'+item.id);toast(item.move+'！');return
 }
-case 'visitCare':close();return goRoom(2)
 case 'order':return orderFood(i)
-case 'restock':
- if(mode!=='order'||!restock(s,i,day()))return
- render();return caring('feed')
-case 'serve':if(mode==='feed')return careNow(i,true);return
-case 'groomNow':if(mode==='groom')return careNow(i,false);return
+case 'buyFood':
+ if(mode!=='order'||!buyFood(s,i,day()))return
+ render();return fridge()
+case 'serve':return serve(i)
 case 'store':shop(0);break
 case 'care':toyBox();break
 case 'tab':shop(i);break
 case 'buy':{
- const back=mode==='groom'?'groom':'tab:'+section
+ const back='tab:'+section
  const c=catalog[i],locked=rank(s)<c.level,can=!locked&&s.coins>=c.cost
  page(a,c.name,'','<div class=prize>'+iconHTML(c.icon||c.id)+'</div><p>'+(locked?'再完成 '+(levels[c.level-1]-count(s))+' 件事解锁':can?'用 '+stars(c.cost)+' 换回家吗？':'还差 '+stars(c.cost-s.coins))+'</p>'+btn(back,'再看看')+' '+(can?btn('pay:'+i,'换回家','primary'):btn('tasks','去做任务','primary')))
  break}
 case 'pay':
- if(!purchase(s,catalog[i]))return
- s.coins+=catalog[i].cost;post(s,day(),-catalog[i].cost,catalog[i].name,'shop')
+ if(mode!=='buy'||!purchase(s,catalog[i],day()))return
  award(s,day())
- page('pay','收到啦！','要现在用吗？','<div class=prize>'+iconHTML(catalog[i].icon||catalog[i].id)+'</div>'+btn('close',catalog[i].id==='bath'?'收好':catalog[i].tab<2?'放到桌上':'收好')+' '+btn('use:'+i,'现在用','primary'));break
+ page('pay','收到啦！','要现在用吗？','<div class=prize>'+iconHTML(catalog[i].icon||catalog[i].id)+'</div>'+btn('close',catalog[i].tab<2?'放到桌上':'收好')+' '+btn('use:'+i,'现在用','primary'));break
 case 'use':{
  const c=catalog[i]
  if(!c||!available(s,c.id))return
- if(c.id==='bath')return careNow(2,false)
  finishPlay();close();if(!fromRoom)goRoom(0)
  if(s.equipped.includes(c.id)){
   if(['books','painting'].includes(c.id))goRoom(3)
@@ -1113,6 +1155,7 @@ document.addEventListener('click',e=>{
  run(b.dataset.a)
 })
 document.addEventListener('keydown',e=>{
+ if(mode==='read'&&!e.repeat&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();bookReader.arrow(e.key);return}
  if(e.altKey||e.metaKey||e.ctrlKey||e.repeat||tutorial||holding||dlg.open||$('#story-intro'))return
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
   e.preventDefault()
@@ -1125,7 +1168,7 @@ function flushOnHide(){
  if(!user||!authReady)return
  if(syncPending)flushSync()
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)flushOnHide();else {syncNight();heartbeat()}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopVoice();flushOnHide()}else {syncNight();heartbeat()}})
 window.addEventListener('pagehide',flushOnHide)
 window.hang=(id,slot)=>{
  if(!s.medals[id]||slot<0||slot>=8)return

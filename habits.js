@@ -1,12 +1,12 @@
+import {post} from './journal.js'
 // Stable IDs are shared by the shop, the meshes and the save file.
 export const catalog=[
- ['duck','小黄鸭',10],['ball','蓝色小皮球',15],['wand','羽毛逗猫棒',25,2],
- ['comb','小木梳',0],['cloth','小毛巾',15],
+ ['duck','小黄鸭',5],['ball','蓝色小皮球',8],['wand','羽毛逗猫棒',12,2],
+ ['comb','小木梳',0],['cloth','小毛巾',5],
  ['bow','蝴蝶结',15],['bell','铃铛项圈',20],['hat','小草帽',35,3],['specs','圆框眼镜',40,3],
  ['plant','小盆栽',30,4],['painting','花朵挂画',40,4],['lamp','星星夜灯',60,4],['mat','云朵地毯',80,4]
 ].map(([id,name,cost,level=1],i)=>({id,name,cost,level,tab:i<3?0:i<5?1:i<9?2:3}))
-catalog.push({id:'bath',icon:'🫧',name:'泡泡浴',cost:15,level:2,tab:1},
- {id:'books',icon:'📖',name:'彩虹书架',cost:45,level:4,tab:3})
+catalog.push({id:'books',icon:'📖',name:'彩虹书架',cost:45,level:4,tab:3})
 export const levels=[0,5,15,30,50,80,120,180,250,365]
 export const count=s=>Object.values(s.days).reduce((n,d)=>n+new Set(d.done).size,0)
 export const rank=s=>levels.filter(n=>count(s)>=n).length
@@ -30,9 +30,10 @@ export function complete(s,date,t){
  s.timer=null
  return {bonus,earned:award(s,date)}
 }
-export function purchase(s,c){
+export function purchase(s,c,date){
  if(!c||available(s,c.id)||s.coins<c.cost||rank(s)<c.level)return false
- s.coins-=c.cost;s.owned.push(c.id);return true
+ if(!date||!post(s,date,-c.cost,c.name,'shop'))return false
+ s.owned.push(c.id);return true
 }
 export function extraState(s){
  const flags={}

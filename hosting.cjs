@@ -4,7 +4,7 @@ fs.mkdirSync('dist/story-art', { recursive: true });
 fs.copyFileSync('index.html', 'dist/index.html');
 fs.cpSync('brand', 'dist/brand', { recursive: true });
 for (const file of fs.readdirSync('story-art')) {
-  if (/\.(webp|mp3|wav)$/i.test(file)) {
+  if (/\.(jpg|webp|mp3|wav)$/i.test(file)) {
     fs.copyFileSync('story-art/' + file, 'dist/story-art/' + file);
   }
 }
