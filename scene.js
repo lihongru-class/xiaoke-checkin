@@ -427,12 +427,28 @@ export const homeState=state=>{
  studyRoom.update(state.open||[])
  shelf.visible=state.equipped.includes('books')
  setCoat(!!state.blue)
+ positionPlant(state.equipped.includes("plant"))
  toysRoom.sync(state)
 },playWith=toysRoom.take,putAway=toysRoom.away,companion=toysRoom.focus
 
 let W,start=0,act=''
 let viewportWidth=0,viewportHeight=0,pixelRatio=0
 let portrait=0,catSize=.984
+function positionPlant(equipped=toysRoom.models.plant.visible){
+ if(!W)return
+ const pot=toysRoom.models.plant
+ const x=Math.min(3.02,1.1+W*.12)
+ const size=Math.min(.51,W*.048)
+ pot.position.set(-x,0,-4.23)
+ pot.scale.set(size*.9,size,size)
+ // Reserve floor space only while the pot is on display. Keep the basket's outer edge fixed.
+ const center=Math.min(5.8,W*T.MathUtils.lerp(.329,.334,portrait))
+ const half=Math.min(2.05*right.scale.x,W*.49-center)
+ const edge=center+half
+ const inner=equipped?Math.max(center-half,x+.75*size+.1):center-half
+ left.position.x=-(edge+inner)/2
+ left.scale.x=(edge-inner)/4.1
+}
 function scaleKitten(){base.scale.setScalar(catSize*(1+.16*portrait))}
 function resize(){
  const width=canvas.clientWidth,height=canvas.clientHeight
@@ -469,12 +485,8 @@ function resize(){
  onWall(calendar,mix(Math.min(4.31,W*.374),3.18),mix(heightInRoom>13.7?4.71:4.48,6.38),mix(Math.min(heightInRoom>13.7?1.06:.97,W/11.4),.95))
  const glassSize=mix(1.12,1.19)
  onWall(bottle,1.13*sx,4.62*sy-1.26*glassSize,glassSize)
- // Keep the sill decorations resting on the ledge even after a resize.
- for(const id of ['plant','lamp']){
-  const item=toysRoom.models[id]
-  item.position.x=(id==='plant'?-2.04:1.94)*sx
-  item.position.y=(id==='plant'?1.64:1.58)*sy
- }
+ positionPlant()
+ toysRoom.models.lamp.position.set(1.94*sx,1.58*sy,-5.34)
  // Hide the bunting when the top row would cover the flags on short phones.
  garland.position.y=mix(6.83,6.68)
  garland.scale.y=1/sy

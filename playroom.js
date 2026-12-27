@@ -122,7 +122,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   return true
  }
  mount(pet,bell,0,1.14,.89);mount(head,specs,0,.04,1.48)
- mount(room,pot,-2.04,1.64,-5.31,.43)
+ mount(room,pot,-3,0,-4.23,.49)
  mount(sides[1],frame,2.46,5.66,-7.65,.92)
  mount(room,lamp,1.94,1.58,-5.34,.82)
  mount(scene,mat,0,.242,0)
@@ -248,6 +248,7 @@ export function furniture({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star
   function clear(p){
    const size=pet.parent.scale.x/.984
    if(Math.abs(p.x)<1.9*size&&p.z<1.52*size&&p.z>-2.35*size)return false
+   if(pot.visible&&Math.hypot(p.x-pot.position.x,p.z-pot.position.z)<.98)return false
    if(p.z< -1.96&&Math.abs(p.x-left.position.x)<2.06)return false
    if(p.z< -3.19&&Math.abs(p.x-right.position.x)<1.93)return false
    return !props.some(q=>q!==o&&q.placed&&!q.onFurniture&&Math.hypot(q.home.x-p.x,q.home.z-p.z)<1.12)
