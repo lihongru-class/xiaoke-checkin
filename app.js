@@ -839,9 +839,49 @@ function editor(i){
   remember(s,day());run('manage')
  }
 }
+function taskRemoveButton(task,index){
+ const bin='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1.4 14a1 1 0 0 0 1 1h9.2a1 1 0 0 0 1-1L19 6M10 10v7m4-7v7"/></svg>'
+ return keyBtn('del:'+index,'删除任务「'+task.name+'」',bin+'删除','task-remove')
+}
+function askTaskRemoval(index){
+ const task=s.tasks[index]
+ const button=dlg.querySelector('[data-a="del:'+index+'"]')
+ if(!task||!button||button.closest('[inert]'))return
+ const old=dlg.querySelector('.task-check')
+ if(old){
+  const same=old.previousElementSibling===button.parentElement
+  old.remove()
+  if(same)return
+ }
+ const busy=()=>s.timer&&listFor(s,s.timer.date||day()).some(entry=>entry.id===s.timer.id&&entry.base===task.id)
+ const panel=document.createElement('section')
+ panel.className='task-check'
+ panel.setAttribute('role','group')
+ panel.setAttribute('aria-label','删除任务确认')
+ panel.innerHTML='<strong></strong><p></p><div><button type="button">取消</button><button type="button" class="task-confirm">确认删除</button></div>'
+ const [cancel,remove]=panel.querySelectorAll('button')
+ const locked=busy()
+ panel.querySelector('strong').textContent=locked?'「'+task.name+'」正在专注中':'删除「'+task.name+'」？'
+ panel.querySelector('p').textContent=locked?'请先结束这项任务的专注计时。':'从今天起不再安排。已打卡的记录和星星都会保留。'
+ if(locked){remove.hidden=true;cancel.textContent='知道了'}
+ button.parentElement.after(panel)
+ cancel.onclick=()=>{panel.remove();button.focus({preventScroll:true})}
+ remove.onclick=()=>{
+  if(!panel.isConnected||s.tasks[index]!==task||busy())return
+  remove.disabled=true
+  const offset=dlg.scrollTop
+  s.tasks.splice(index,1)
+  s.confirm=s.confirm.filter(id=>id!==task.id)
+  remember(s,day())
+  run('manage')
+  dlg.scrollTop=offset
+ }
+ cancel.focus({preventScroll:true})
+ panel.scrollIntoView({block:'nearest'})
+}
 function manage(){
  const main=[['dates','成长记录与补卡','calendar'],['ledger','积分与现实奖励','gift'],['settings','首页与积分规则','check'],['bedtime','起床与睡觉','clock']]
- page('manage','家长中心 · '+release,'家长设置','<div class="parentGrid">'+main.map(([a,n,g])=>btn(a,glyph(g)+n)).join('')+'</div><h3>我的任务</h3><div class="paper">'+s.tasks.map((t,i)=>'<div>'+btn('edit:'+i,taskIcon(t)+esc(t.name)+'<small>'+t.pay+' 星 · 每天 '+(t.times||1)+' 次</small>')+(i?keyBtn('up:'+i,'上移','↑'):'')+(i<s.tasks.length-1?keyBtn('down:'+i,'下移','↓'):'')+'</div>').join('')+'</div>'+btn('edit:'+s.tasks.length,'＋ 新任务','primary')+'<div class="row">'+btn('wishEdit','许愿瓶')+btn('profile','资料')+btn('guide','重温引导')+btn('account',demo?'本机试玩':user?esc(user.email):'登录 / 注册')+'</div><small>提醒需要页面保持打开。'+(user?'已登录':'当前进度保存在此浏览器')+'</small>')
+ page('manage','家长中心 · '+release,'家长设置','<div class="parentGrid">'+main.map(([a,n,g])=>btn(a,glyph(g)+n)).join('')+'</div><h3>我的任务</h3><div class="paper">'+s.tasks.map((t,i)=>'<div>'+btn('edit:'+i,taskIcon(t)+esc(t.name)+'<small>'+t.pay+' 星 · 每天 '+(t.times||1)+' 次</small>')+(i?keyBtn('up:'+i,'上移','↑'):'')+(i<s.tasks.length-1?keyBtn('down:'+i,'下移','↓'):'')+taskRemoveButton(t,i)+'</div>').join('')+(!s.tasks.length?'<p class="no-tasks">还没有任务，点下方的「＋ 新任务」添加吧。</p>':'')+'</div>'+btn('edit:'+s.tasks.length,'＋ 新任务','primary')+'<div class="row">'+btn('wishEdit','许愿瓶')+btn('profile','资料')+btn('guide','重温引导')+btn('account',demo?'本机试玩':user?esc(user.email):'登录 / 注册')+'</div><small>提醒需要页面保持打开。'+(user?'已登录':'当前进度保存在此浏览器')+'</small>')
 }
 function toyBox(){
  const body=catalog.map((c,i)=>{
@@ -1146,11 +1186,7 @@ case 'manage':render();return manage()
 case 'edit':
  if(t&&s.timer&&listFor(s,day()).some(x=>x.id===s.timer.id&&x.base===t.id))return alert('请先结束该任务的专注')
  return editor(i)
-case 'del':
- if(confirm('保留过去的打卡记录，删除这个任务？')){
-  s.tasks.splice(i,1);s.confirm=s.confirm.filter(x=>x!==t.id);remember(s,day());run('manage')
- }
- return
+case 'del':return askTaskRemoval(i)
 }
 render()}
 window.roomTap=code=>{

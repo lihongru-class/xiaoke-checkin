@@ -284,3 +284,26 @@ dialog[data-page=bookDone] .bookArt{max-width:min(350px,47dvh);margin:16px auto}
  .bookCover strong,.giftText{margin:6px 0;font-size:15px}
 }
 @media(max-width:600px) and (orientation:portrait){dialog[data-page=read]{width:96vw;padding:13px 12px 19px}.readControls{gap:8px}.spread p{font-size:clamp(15px,4.4vw,20px)}}
+
+dialog[data-page=manage] .paper>div{gap:4px;padding:7px 6px}
+dialog[data-page=manage] .paper button:not(:first-child){min-width:44px;min-height:46px;flex-shrink:0;padding:4px}
+dialog[data-page=manage] .paper .task-remove{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;background:#ffede4;color:#aa4237;font-size:13px;line-height:1.2}
+dialog[data-page=manage] .paper .task-remove svg{width:20px;height:20px}
+dialog[data-page=edit] button[data-a^="del:"]{color:#a4392c;background:#ffede4}
+dialog .task-check{background:#fff1e7;border:1px solid #f3bfa4;border-radius:18px;padding:14px;text-align:center;overflow-wrap:anywhere;scroll-margin:12px}
+dialog .task-check strong{font-size:17px;color:#853725}
+dialog .task-check p{font-size:14px;line-height:1.55;margin:6px 0 12px;color:#704837}
+dialog .task-check>div{display:flex;gap:10px;justify-content:center}
+dialog .task-check div button{background:#fffdf7;min-width:80px;min-height:44px;padding:7px 13px;font-size:15px;box-shadow:0 3px #c9aa8c}
+dialog .task-check div .task-confirm{background:#b84434;color:white;box-shadow:0 3px #86332c}
+dialog .task-check button[hidden]{display:none}
+dialog .paper .no-tasks{text-align:center;font-size:15px}
+@media(max-width:360px){
+ dialog[data-page=manage] .paper>div{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 48px;gap:2px}
+ dialog[data-page=manage] .paper .task-remove{grid-column:4}
+ dialog[data-page=manage] .paper button[data-a^="down:"]{grid-column:3}
+ dialog[data-page=manage] .paper button:first-child{font-size:15px}
+ dialog[data-page=manage] .paper button:first-child small{line-height:1.4}
+}
+dialog[data-page=manage] .paper .task-check div button{flex:0 1 96px;min-width:80px;padding:7px;text-align:center;background:#fffdf7}
+dialog[data-page=manage] .paper .task-check div .task-confirm{background:#b84434}
