@@ -19,4 +19,4 @@ for(const name of ['tangerine.jpg','01-empty.webp','01-hidden.webp','02-kitten.w
  if(!embedded.has('./story-art/'+name))throw Error('Missing story asset: '+name)
 }
 if(html.includes('./story-art/'))throw Error('Unexpected external story dependency')
-fs.writeFileSync(site?'index.html':'小可打卡体验版.html',html)
+fs.writeFileSync(site?'index.html':'喵喵打卡体验版.html',html)

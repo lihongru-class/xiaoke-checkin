@@ -1,9 +1,9 @@
-# 小可打卡
+# 喵喵打卡
 
 新版本功能、试玩价格和成长门槛请看 [产品路线](ROADMAP.md)。
 
 
-[打开小橘的小屋](https://xiaoke-auto-crowded-kiwi-d3gr8r4z5d3c3425e.webapps.tcloudbase.com/)
+[打开喵喵打卡](https://xiaoke-auto-crowded-kiwi-d3gr8r4z5d3c3425e.webapps.tcloudbase.com/)
 
 点窗边的挂历或底部的「今日任务」打卡、补卡。点墙上的时钟开启专注。点齿轮进入家长设置，可编辑任务、约定愿望和调整作息。
 

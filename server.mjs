@@ -55,6 +55,6 @@ const server = http.createServer((req, res) => {
 })
 
 server.listen(PORT, HOST, () => {
-  console.log(`小可打卡本地预览：http://${HOST}:${PORT}`)
+  console.log(`喵喵打卡本地预览：http://${HOST}:${PORT}`)
   console.log('登录和存档由 CloudBase 提供；请先配置 .env.local 并重新构建。')
 })

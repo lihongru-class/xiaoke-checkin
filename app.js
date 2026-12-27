@@ -15,7 +15,6 @@ const CLOUDBASE_ENV_ID=typeof __CLOUDBASE_ENV_ID__==='string'?__CLOUDBASE_ENV_ID
 const CLOUDBASE_REGION=typeof __CLOUDBASE_REGION__==='string'?__CLOUDBASE_REGION__:'ap-shanghai'
 const CLOUDBASE_PUBLISHABLE_KEY=typeof __CLOUDBASE_PUBLISHABLE_KEY__==='string'?__CLOUDBASE_PUBLISHABLE_KEY__:''
 const demo=location.hash==='#demo'||location.protocol==='file:'||location.hostname.endsWith('.githack.com')
-document.title='小可打卡 · '+release
 const tour=demo&&new URLSearchParams(location.search).has('tour')
 const starter=demo&&new URLSearchParams(location.search).has('start')
 const storyDemo=demo&&new URLSearchParams(location.search).has('story')
@@ -1140,7 +1139,7 @@ case 'login':pendingVerifyOtp=null;pendingEmail='';loginPage();break
 case 'syncNow':if(!authReady)return location.reload();syncPending=true;flushSync();break
 case 'backup':{
  const url=URL.createObjectURL(new Blob([localStorage.getItem('xiaoke.conflict.'+user.id)],{type:'application/json'}))
- const a=document.createElement('a');a.href=url;a.download='小可未同步记录.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return
+ const a=document.createElement('a');a.href=url;a.download='喵喵打卡未同步记录.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return
 }
 case 'logout':logoutAccount();break
 case 'manage':render();return manage()
