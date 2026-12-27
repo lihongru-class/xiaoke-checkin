@@ -34,14 +34,19 @@ function buildWall(parent,hasWindow=false){
    if(end>start)box(parent,'#b4e6db',(start+end)/2,y+h/2,-6.047,end-start,h,.008,.003)
   }
  }
- box(parent,ivory,0,.29,-5.95,wallWidth,.58,.21)
+ // Extend every wall across wide screens without exposing the floor behind it.
+ box(parent,ivory,0,.29,-5.95,40,.58,.21)
+ for(const sign of [-1,1]){
+  box(parent,'#a2ded6',sign*14.05,8.25,-6.3,11.91,16.5,.5,.01)
+  for(let j=12;j<=28;j++)box(parent,'#b4e6db',sign*j*.7,8.25,-6.047,.19,16.5,.008,.003)
+ }
 }
 buildWall(panel,true)
 const plank=new RoundedBoxGeometry(6,.28,1.45,1,.026)
 // One draw call for the whole wooden floor, including the edges on tall phones.
 const floorboards=new T.InstancedMesh(plank,new T.MeshStandardMaterial(),35*9)
 let plankIndex=0
-for(let i=-11;i<24;i++)for(let j=-4;j<=4;j++){
+for(let i=-8;i<27;i++)for(let j=-4;j<=4;j++){
  floorboards.setMatrixAt(plankIndex,new T.Matrix4().makeTranslation(j*6+i%2*3,-.14,i*1.45-5.4))
  floorboards.setColorAt(plankIndex++,new T.Color(['#f4c38f','#f9cf9e','#f7c897'][(i+j+15)%3]))
 }
@@ -54,7 +59,7 @@ for(let x of [-1.3,.8])for(let i=-1;i<=1;i++)ball(win,'white',x+i*.39,x*.47,.39,
 for(let i=-2;i<=2;i++)ball(win,i%2?'#9ad87b':'#bde687',i*.83,-1.6,.42,.62,i%2?.67:.5,.08)
 const nightSky=group(win)
 const moonMaterial=new T.MeshBasicMaterial({color:'#ffe0a1'})
-ball(nightSky,moonMaterial,1.02,1.25,.47,.32,.32,.035)
+const moon=ball(nightSky,moonMaterial,1.02,1.25,.47,.32,.32,.035)
 for(const [x,y] of [[-1.65,1.35],[-.87,1.53],[-.31,.63],[.38,1.08],[1.72,.64],[1.77,1.63]]){
  ball(nightSky,moonMaterial,x,y,.47,.051,.051,.019)
 }
@@ -105,7 +110,7 @@ for(let j=1;j<4;j++){
  const sidePanel=group(side,0,0,j%2?-1.8:0)
  buildWall(sidePanel)
 }
-const entry=group(sides[2],0,0,-5.7)
+const oppositeWall=sides[2].children[0]
 function star(p,x,y,z,size){
  const shape=new T.Shape()
  for(let i=0;i<10;i++){
@@ -124,52 +129,116 @@ function plant(p,x,z){
   ball(p,i%2?'#439c81':'#82c76b',x+i*.33,1.83-Math.abs(i)*.18,z+i*.095,.355,h,.25).rotation.z=-i*.48
  }
 }
+// Small physical keepsakes frame the play space. They stay clear of the clock and window.
+const garland=group(panel,0,6.83,-5.67)
+const cordPath=new T.CatmullRomCurve3(Array.from({length:13},(_,i)=>new T.Vector3((i-6)*.92,.73*((i-6)/6)**2,0)))
+mesh(garland,new T.TubeGeometry(cordPath,36,.025,5,false),ivory,0,0,0)
+for(let i=-5;i<=5;i++){
+ const x=i*.92,y=.73*(i/6)**2
+ if(i%2===0){
+  box(garland,ivory,x,y-.16,0,.029,.32,.03)
+  star(garland,x,y-.44,0,.176)
+ }else{
+  const cloth=mesh(garland,new T.ConeGeometry(.33,.52,3),[mint,'#fc9b78','#ffe6ac'][Math.abs(i)%3],x,y-.24,.01)
+  cloth.rotation.z=Math.PI+i*.042
+ }
+}
+// Purchased furnishings are only visible after the child places them.
+const shelf=group(sides[1],2.46,3.52,-7.4)
+shelf.visible=false
+box(shelf,wood,0,0,0,3.58,.21,.79)
+box(shelf,ivory,0,.1,0,3.65,.12,.85)
+for(let i=-2;i<=2;i++){
+ const book=box(shelf,[mint,'#ffca76','#f59b81','#89afdb','#df9dba'][i+2],i*.46,.76,0,.385,1.13+.15*Math.cos(i*3),.58)
+ book.rotation.z=i===2?-.16:0
+ box(book,ivory,0,.22,.288,.33,.065,.025)
+}
 const hits=[]
 function target(model,code){
  model.traverse(o=>{if(o.isMesh&&o.material!==sm){o.userData.click=code;hits.push(o)}})
 }
-const taskWall=sides[2].children[0]
-const board=group(taskWall,0,3.98,-5.944)
-box(board,wood,0,0,0,6.74,4.56,.23,.11)
-box(board,'#ffc590',0,0,.11,6.61,4.46,.14)
-box(board,wood,0,-2.2,.28,6.97,.2,.61)
-box(board,ivory,-2.08,-2.04,.42,.58,.094,.11)
-const sheet=document.createElement('canvas')
-sheet.width=1280;sheet.height=840
-const pen=sheet.getContext('2d'),map=new T.CanvasTexture(sheet)
-map.colorSpace=T.SRGBColorSpace
-const slate=mesh(board,new T.PlaneGeometry(6.36,4.2),new T.MeshBasicMaterial({map}),0,0,.196)
-target(slate,'board')
-let list=[],pageIndex=0,running=null,done=[],areas=[]
-function chalk(){
- const count=Math.max(1,Math.ceil(list.length/6))
- pageIndex=Math.min(pageIndex,count-1)
- areas=[]
- const text=(v,x,y,size,color=ivory)=>{pen.fillStyle=color;pen.font='bold '+size+'px "PingFang SC",sans-serif';pen.textAlign='center';pen.textBaseline='middle';pen.fillText(v,x,y)}
- pen.fillStyle='#225952';pen.fillRect(0,0,1280,840)
- text('今日任务   '+list.filter(t=>done.includes(t.id)).length+' / '+list.length,640,87,69)
- if(count>1){
-  text('◀',93,90,71);text('▶',1187,90,71)
-  areas.push([0,0,240,165,-1],[1040,0,240,165,1])
- }
- if(!list.length)text('请家长添加任务',640,480,65)
- list.slice(pageIndex*6,pageIndex*6+6).forEach((task,i)=>{
-  const x=43+i%3*403+(i>=3&&list.length%6===5?200:0),y=175+Math.floor(i/3)*325
-  const checked=done.includes(task.id),active=running===task.id
-  pen.beginPath();pen.roundRect(x,y,383,295,42)
-  pen.fillStyle=checked?'#bde6cc':active?'#ffd574':['#ffefd1','#dbf5eb','#ffe1dc','#deedff','#fff1ac','#f1e4ff'][i]
-  pen.fill()
-  const art=picture(checked?'✅':task.icon)
-  if(art?.naturalWidth)pen.drawImage(art,x+103,y+9,176,167)
-  else if(art)art.onload=chalk
-  text(task.name.length>6?task.name.slice(0,5)+'…':task.name,x+192,y+227,56,'#44372e')
-  areas.push([x,y,383,295,'task:'+(i+6*pageIndex)])
- })
- map.needsUpdate=true
+// Both devices are present from the first visit.
+const fridge=group(sides[2],-2.56,0,-4.89)
+fridge.scale.setScalar(1.04)
+shadow(fridge,0,.025,0,5,3)
+box(fridge,'#439d99',0,2.37,0,3.16,4.66,1.85,.34)
+for(let [y,h] of [[1.52,2.93],[3.84,1.61]]){
+ box(fridge,'#94e3cf',0,y,.91,3.14,h,.56,.22)
+ box(fridge,ivory,-1.07,y,1.26,.19,h*.49,.19,.09)
 }
-export function updateRoom(tasks,completed,timer){
- list=tasks;done=completed;running=timer?.id
- chalk()
+flower(fridge,.91,3.58,1.21)
+box(fridge,ivory,.21,1.78,1.22,1.46,1.4,.09,.12).rotation.z=-.13
+ball(fridge,'#f86f58',.2,1.72,1.3,.42,.39,.11)
+ball(fridge,'#65b56e',.36,2.17,1.33,.21,.106,.06).rotation.z=.53
+for(let x of [.08,.32])ball(fridge,brown,x,1.74,1.42,.041)
+star(fridge,.84,2.57,1.25,.19)
+target(fridge,'feed')
+const machine=group(sides[2],2.54,0,-4.87)
+shadow(machine,0,.026,0,4,3)
+const palette=['#ef7773','#ffc154','#63caba','#76c7ef','#bb99ee','#faa5c0']
+box(machine,'#f87862',0,1,0,3.08,1.94,1.97,.29)
+box(machine,'#ffd484',0,1.94,0,3.32,.3,2.14,.14)
+box(machine,'#813937',0,.56,1,1.51,.51,.13,.12)
+ball(machine,ivory,0,1.34,1,.57,.57,.2)
+ball(machine,gold,0,1.34,1.18,.436,.436,.12)
+box(machine,ivory,0,1.34,1.31,.2,.75,.13).rotation.z=-.63
+ball(machine,'#aeebfc',0,3.25,-.38,1.57,1.54,.8)
+for(let j=0;j<3;j++)for(let i=0;i<4-j;i++){
+ let x=(i-(3-j)/2)*.706
+ let capsule=group(machine,x,2.48+j*.64,.87-.22*x*x)
+ capsule.rotation.z=.82*Math.sin(i*4+j)
+ ball(capsule,palette[(i+j*2)%6],0,0,0,.39)
+ ball(capsule,ivory,0,-.127,0,.363,.278,.364)
+}
+const dome=ball(machine,new T.MeshStandardMaterial({color:'#bcf2ff',roughness:.11,transparent:true,opacity:.22,depthWrite:false}),0,3.22,.08,1.65,1.57,1.39)
+ball(machine,ivory,-.91,4.13,.99,.14,.31,.067).rotation.z=-.64
+ball(machine,pink,0,4.68,0,.89,.24,.75)
+star(machine,0,4.98,0,.32)
+target(machine,'surprise')
+import {buildStudy} from './study.js'
+const studyRoom=buildStudy({T,ball,box,group,ivory,pink,mint,wood,gold,brown,star},{mesh,shadow,sides,fridge,machine,target})
+
+// Small tear-off calendar, directly above the only toy cabinet.
+const calendar=group(panel,4.05,4.71,-5.8)
+box(calendar,'#bd7953',0,-.025,0,1.77,1.78,.14,.12)
+box(calendar,'#f2d4a0',0,-.05,.068,1.71,1.68,.13,.1)
+box(calendar,'#fff9e9',0,.012,.12,1.69,1.62,.12,.09)
+box(calendar,'#ef684a',0,.61,.174,1.75,.51,.14,.085)
+for(const sign of [-1,1]){
+ const x=sign*.48
+ ball(calendar,'#a44534',x,.666,.251,.099,.09,.025)
+ box(calendar,'#ffe7a1',x,.84,.275,.112,.45,.115,.056)
+}
+const page=document.createElement('canvas')
+page.width=384;page.height=288
+const calendarInk=page.getContext('2d'),paperMap=new T.CanvasTexture(page)
+paperMap.colorSpace=T.SRGBColorSpace
+mesh(calendar,new T.PlaneGeometry(1.54,1.12),new T.MeshBasicMaterial({map:paperMap,transparent:true}),0,-.213,.193)
+const tick=group(calendar,.685,-.585,.23)
+tick.scale.setScalar(.87)
+ball(tick,ivory,0,0,0,.39,.39,.065)
+const disc=ball(tick,'#159779',0,0,.054,.339,.339,.055)
+box(tick,ivory,-.105,-.042,.111,.112,.255,.045,.042).rotation.z=.78
+box(tick,ivory,.068,.016,.114,.112,.421,.045,.042).rotation.z=-.69
+// Keep the pointer target generous even on smaller screens.
+mesh(calendar,new T.PlaneGeometry(2.03,2.05),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),0,0,.312)
+target(calendar,'tasks')
+let calendarState=''
+export function updateRoom(tasks,completed){
+ const n=tasks.filter(t=>completed.includes(t.id)).length,total=tasks.length
+ const date=new Date().getDate(),state=date+'-'+n+'-'+total
+ if(calendarState===state)return
+ calendarState=state
+ calendarInk.clearRect(0,0,page.width,page.height)
+ calendarInk.fillStyle='#603626';calendarInk.font='900 212px Nunito, system-ui, sans-serif'
+ calendarInk.textAlign='center';calendarInk.textBaseline='middle'
+ calendarInk.fillText(String(date),169,118)
+ calendarInk.lineCap='round';calendarInk.lineWidth=24
+ const line=(end,c)=>{calendarInk.strokeStyle=c;calendarInk.beginPath();calendarInk.moveTo(62,256);calendarInk.lineTo(end,256);calendarInk.stroke()}
+ line(265,'#efdabe')
+ if(n)line(62+203*n/total,'#24aa8a')
+ disc.material=total&&n===total?mats[gold]:mats['#159779']
+ paperMap.needsUpdate=true
 }
 function pick(e){
  const ray=new T.Raycaster()
@@ -180,18 +249,7 @@ function pick(e){
   return true
  })
  if(!hit)return
- let code=hit.object.userData.click
- if(code==='board'){
-  const x=1280*hit.uv.x,y=840*(1-hit.uv.y)
-  const area=areas.find(([l,b,w,h])=>x>=l&&x<=l+w&&y>=b&&y<=b+h)
-  if(!area)return window.roomTap('tasks')
-  code=area[4]
-  if(typeof code==='number'){
-   const n=Math.ceil(list.length/6)
-   pageIndex=(pageIndex+code+n)%n;chalk();return
-  }
- }
- window.roomTap(code)
+ window.roomTap(hit.object.userData.click)
 }
 
 const base=group(scene,0,.23,0),pet=group(base),head=group(pet,0,2.37,.13),orange='#ffa842',stripe='#c4661f',milk='#fff3dc',eye='#361f23'
@@ -216,14 +274,14 @@ function face(a,y,offset=0){
 head.scale.set(.928,.985,.94)
 const blush=new T.Color('#ff877f'),ginger=new T.Color(orange),cream=new T.Color(milk),rust=new T.Color(stripe)
 const smooth=T.MathUtils.smoothstep
-function coat(a,y){
- const q=abs(a),col=ginger.clone()
+function coat(a,y,baseColor=ginger,dark=rust){
+ const q=abs(a),col=baseColor.clone()
  const mask=(x,r)=>1-smooth(abs(x),r*.28,r*1.55)
  const brow=Math.max(mask(q,.098),mask(q-.20-.24*(1-y),.089)*smooth(y,.41,.81))*smooth(y,.24,.65)
  const cheek=Math.max(mask(y-.12*q+.046,.087),mask(y-.13*q+.326,.089))*smooth(q,.68,1.32)*(1-smooth(q,1.61,2.05))
  const back=Math.max(mask(PI-q,.16),mask(PI-q-.48,.12))*smooth(y,.02,.68)
  const bib=1-smooth(y+.41*Math.min(q,1.7)-.38*Math.exp(-q*q*38),-.5,.013)
- return col.lerp(rust,.91*Math.max(brow,cheek,back)).lerp(cream,bib).lerp(blush,.65*Math.exp(-(((q-.724)/.167)**2+((y+.261)/.089)**2)))
+ return col.lerp(dark,.91*Math.max(brow,cheek,back)).lerp(cream,bib).lerp(blush,.65*Math.exp(-(((q-.724)/.167)**2+((y+.261)/.089)**2)))
 }
 const scalp=surface(head,'white',220,112,(u,v)=>face((u-.5)*2*PI,1.22*cos(PI*v)))
 let pigment=[]
@@ -305,6 +363,28 @@ for(let i=0;i<=100;i++){
 tube.setAttribute('color',new T.Float32BufferAttribute(colors,3))
 mesh(tail,tube,new T.MeshStandardMaterial({vertexColors:true}),0,0,0)
 ball(tail,milk,...spine.getPoint(1).toArray(),.191)
+// Cache both fur patterns. Only the cat changes, never the furniture or clothing.
+const blueBase=new T.Color('#879ebc'),blueMark=new T.Color('#50668d')
+const grayFur=[],grayTail=[],furParts=[]
+for(let j=0;j<=112;j++)for(let i=0;i<=220;i++)grayFur.push(...coat((i/220-.5)*2*PI,1.22*cos(PI*j/112),blueBase,blueMark).toArray())
+for(let i=0;i<=100;i++)for(let j=0;j<=20;j++)grayTail.push(...(i>=83?cream:i%23<9?blueMark:blueBase).toArray())
+pet.traverse(o=>{
+ if(!o.isMesh||!o.material.color)return
+ const hex=o.material.color.getHexString()
+ if(hex!==orange.slice(1)&&hex!==stripe.slice(1))return
+ const material=o.material.clone()
+ material.color.copy(hex===orange.slice(1)?blueBase:blueMark)
+ furParts.push([o,o.material,material])
+})
+let blueCoat=false
+function setCoat(next){
+ if(next===blueCoat)return
+ blueCoat=next
+ for(const [part,a,b] of furParts)part.material=next?b:a
+ for(const [attr,values] of [[scalp.geometry.attributes.color,next?grayFur:pigment],[tube.attributes.color,next?grayTail:colors]]){
+  attr.array.set(values);attr.needsUpdate=true
+ }
+}
 let bow=group(pet,0,1.14,.89)
 for(let s of [-1,1])ball(bow,'#48bab5',s*.19,0,0,.208,.164,.088)
 ball(bow,gold,0,0,.09,.119)
@@ -340,41 +420,78 @@ if(tileImage){
   }
  }
 }
-let bubbles=Array.from({length:24},()=>ball(scene,new T.MeshStandardMaterial({color:'#c1faff',transparent:true,opacity:.68}),0,0,0,.16))
 const canvas=r.domElement
 import {furniture} from './playroom.js'
-const toysRoom=furniture(kit,{scene,cam,room,panel,left,right,sides,head,pet,target,shadow,flower,plant,bow,hat,canvas,action})
-export const homeState=toysRoom.sync,playWith=toysRoom.take,putAway=toysRoom.away,companion=toysRoom.focus
+const toysRoom=furniture(kit,{scene,cam,room,panel,left,right,sides,head,pet,target,shadow,flower,plant,bow,hat,canvas,action,petPart})
+export const homeState=state=>{
+ studyRoom.update(state.open||[])
+ shelf.visible=state.equipped.includes('books')
+ setCoat(!!state.blue)
+ toysRoom.sync(state)
+},playWith=toysRoom.take,putAway=toysRoom.away,companion=toysRoom.focus
 
 let W,start=0,act=''
 let viewportWidth=0,viewportHeight=0,pixelRatio=0
+let portrait=0,catSize=.984
+function scaleKitten(){base.scale.setScalar(catSize*(1+.16*portrait))}
 function resize(){
  const width=canvas.clientWidth,height=canvas.clientHeight
  const ratio=Math.min(devicePixelRatio,2)
  if(!width||!height||(width===viewportWidth&&height===viewportHeight&&ratio===pixelRatio))return
  viewportWidth=width;viewportHeight=height;pixelRatio=ratio
- const aspect=width/height,heightInRoom=Math.max(10.65,8.55/aspect)
+ // A taller viewport has more room above and below the kitten, but no extra width.
+ const aspect=width/height
+ portrait=smooth(height/width,1.27,2.1)
+ const mix=(wide,tall)=>T.MathUtils.lerp(wide,tall,portrait)
+ const heightInRoom=Math.max(11.6,mix(10.9,8.46)/aspect)
  W=heightInRoom*aspect
- board.scale.setScalar(Math.min(1.22,W/7.04))
  Object.assign(cam,{left:-W/2,right:W/2,top:heightInRoom/2,bottom:-heightInRoom/2})
  cam.updateProjectionMatrix()
  r.setPixelRatio(ratio)
  r.setSize(width,height,false)
- const furnitureScale=Math.max(.72,Math.min(1,W/11.7))
- left.position.x=-Math.min(6,Math.max(2.34,W*.33))
+ scaleKitten()
+ // Keep the two toy surfaces inside the screen, leaving a clear path to the head.
+ const furnitureScale=Math.min(1,W/11.7)
+ left.position.x=-Math.min(5.8,W*mix(.329,.334))
  right.position.x=-left.position.x
- left.scale.set(furnitureScale*.94,furnitureScale,furnitureScale)
+ left.scale.set(mix(furnitureScale*.94,.77),mix(furnitureScale,1),mix(furnitureScale,.96))
  right.scale.copy(left.scale)
- toysRoom.dial.position.y=toysRoom.frame.position.y=Math.min(4.62,heightInRoom*.37-1)
- toysRoom.dial.position.x=-Math.min(4.55,W*.394)
- toysRoom.dial.scale.setScalar(Math.min(1,W/12))
- toysRoom.frame.scale.setScalar(Math.min(.86,W/12.6))
- toysRoom.frame.position.x=-toysRoom.dial.position.x
+ // Fit a taller window to the wall. The clock, calendar and bottle keep their shape.
+ const {dial,bottle,frame,honors}=toysRoom
+ const sx=mix(1,.855),sy=mix(1,1.24)
+ panel.scale.set(sx,sy,1)
+ moon.scale.y=.32*sx/sy
+ function onWall(o,x,y,size){
+  o.position.x=x/sx;o.position.y=y/sy
+  o.scale.set(size/sx,size/sy,size)
+ }
+ onWall(dial,-mix(Math.min(4.55,W*.394),3.32),mix(4.57,6.38),mix(Math.min(1.16,W/10.8),.987))
+ onWall(calendar,mix(Math.min(4.31,W*.374),3.18),mix(heightInRoom>13.7?4.71:4.48,6.38),mix(Math.min(heightInRoom>13.7?1.06:.97,W/11.4),.95))
+ const glassSize=mix(1.12,1.19)
+ onWall(bottle,1.13*sx,4.62*sy-1.26*glassSize,glassSize)
+ // Keep the sill decorations resting on the ledge even after a resize.
+ for(const id of ['plant','lamp']){
+  const item=toysRoom.models[id]
+  item.position.x=(id==='plant'?-2.04:1.94)*sx
+  item.position.y=(id==='plant'?1.64:1.58)*sy
+ }
+ // Hide the bunting when the top row would cover the flags on short phones.
+ garland.position.y=mix(6.83,6.68)
+ garland.scale.y=1/sy
+ const flagTop=height/2+(homeHeight()-garland.position.y*sy-.51+garland.position.z*homeTilt())*width/W/Math.hypot(1,homeTilt())
+ const headerBottom=document.querySelector('header')?.getBoundingClientRect().bottom||height*.024+50
+ garland.visible=heightInRoom>13.7&&flagTop>headerBottom+5
  rug.scale.x=Math.min(1,W/8)
+ studyRoom.layout(portrait)
+ honors.position.y=mix(3.36,4.12)
+ shelf.position.x=frame.position.x=studyRoom.desk.position.x
+ shelf.position.y=mix(3.52,3.88)
+ frame.position.y=mix(5.66,6.16)
+ toysRoom.layout()
 }
 resize()
 export function action(a,foodId=-1){meal=foodId;resetIdle();act=a;start=performance.now()/1000;until=-1}
-export function dress(h,b,l){base.scale.setScalar(.93+l*.054);hat.visible=!!h;wallpaper.forEach(o=>o.visible=!!b);const color=b?'#f1bbd7':'#a2ded6';const wallMaterial=mats['#a2ded6'];wallMaterial.color.set(color);cutawayMaterials.get(wallMaterial).color.set(color)}
+export function dress(h,b,l){catSize=.93+l*.054;scaleKitten();hat.visible=!!h;wallpaper.forEach(o=>o.visible=!!b);const color=b?'#f1bbd7':'#a2ded6';const wallMaterial=mats['#a2ded6'];wallMaterial.color.set(color);cutawayMaterials.get(wallMaterial).color.set(color)}
 // All resting postures share the same joints. Blend from the current pose on interruption.
 const closed=eyes.map(e=>cord(e.parent,brown,[[-.235,.012,.126],[0,-.067,.174],[.235,.012,.126]],.029))
 const tile=document.createElement('canvas')
@@ -417,7 +534,7 @@ function rest(t,dt,a,u){
  tail.position.y=.505+.05*lie
  eyes.forEach((e,i)=>{
   const side=i?1:-1
-  closed[i].visible=sleep>.55||a==='wash'||stretch>.7
+  closed[i].visible=sleep>.55||['groom','wipe'].includes(a)||stretch>.7
   e.visible=!closed[i].visible
   e.scale.y*=1-.89*sleep
   feet[i].position.x=side*(.397+.46*sit)
@@ -456,9 +573,36 @@ tail.rotation.z=.11+.115*s(t*2.25)
 tail.rotation.y=.15*s(t*1.74)
 ears.forEach((e,i)=>e.rotation.x=.09+.2*Math.pow(Math.max(0,s(t*1.87+i*.77)),24))
 head.rotation.y=.07*s(t*1.4)
-eyes.forEach((e,i)=>{e.scale.y=a=='wash'?.1:Math.min(1,.07+Math.abs(s(t*.91))*13);feet[i].position.y=.219;feet[i].position.z=.34;arms[i].rotation.z=(i?1:-1)*(a=='hi'&&i?m*(2+.46*s(t*14)):-.146)})
+eyes.forEach((e,i)=>{e.scale.y=Math.min(1,.07+Math.abs(s(t*.91))*13);feet[i].position.y=.219;feet[i].position.z=.34;arms[i].rotation.z=(i?1:-1)*(a=='hi'&&i?m*(2+.46*s(t*14)):-.146)})
 rest(t,dt,a,u)
 enjoy(t,dt)
+if(a.startsWith('show-')){
+ const beat=s(u*8),p=u/2.6
+ if(a==='show-bear'){
+  head.rotation.z+=m*.17*s(5*u)
+  arms.forEach((o,i)=>o.rotation.z+=(i?1:-1)*m*(2.06+.36*s(13*u)))
+ }else if(a==='show-star'){
+  pet.rotation.y+=2*Math.PI*p*p*(3-2*p)
+  pet.position.y+=.63*m*Math.sin(Math.PI*p)
+  arms.forEach((o,i)=>o.rotation.z+=(i?1:-1)*m*1.54)
+ }else if(a==='show-song'){
+  pet.rotation.y+=.5*m*beat
+  head.rotation.z+=.25*m*s(8*u+.8)
+  tail.rotation.y+=1.12*m*s(8*u+1.6)
+ }else if(a==='show-blossom'){
+  const bow=m*(1-Math.cos(u*4.83))*.5
+  head.rotation.x+=.58*bow
+  head.position.y-=.23*bow
+  eyes.forEach(o=>o.scale.y*=1-.9*bow)
+ }else if(a==='show-ball'){
+  pet.position.y+=.52*m*Math.abs(beat)
+  head.rotation.z+=.18*m*beat
+  feet.forEach((o,i)=>o.position.z+=(i?1:-1)*.27*m*beat)
+ }else if(a==='show-keys'){
+  arms.forEach((o,i)=>o.rotation.x-=m*(1.05+(i?1:-1)*.44*s(16*u)))
+  head.rotation.x+=.18*m*(1+beat)
+ }
+}
 if(a==='nuzzle')head.rotation.z+=m*.28*s(u*6)
 if(a==='cheek'){head.rotation.y+=lean*m*.4;head.rotation.x-=m*.16}
 if(a==='earL'||a==='earR'){
@@ -488,22 +632,28 @@ food.forEach((o,i)=>{
  o.visible=a==='eat'&&i===meal
  if(!o.visible)return
  const f=smooth(u,.12,1.25)
- o.position.set((1-f)*.96,1.12+f*.77,1.96)
+ o.position.set((1-f)*.96,1.12+f*.77,1.96).multiplyScalar(base.scale.x/.984)
  o.rotation.z=i===1?f*.84:.12*s(u*5)
  o.scale.setScalar(.93*smooth(u,0,.37)*(1-smooth(u,1.34,2.22)))
 })
-bubbles.forEach((b,i)=>{b.visible=a=='wash';if(b.visible)b.position.set(1.35*s(i*21+u),((u+i*.31)%2)*2,1.53)})
 resize();orbit(dt);r.render(scene,cam)}
 requestAnimationFrame(frame)
 // Track strokes in the projected head ellipse, including when lying down.
 canvas.style.touchAction='none'
 let finger=null,lean=0,targetLean=0,pleasure=0,until=-1
-// The guide uses the same orthographic projection as the front room.
+// Project the guide at the final home angle even if the room is still turning.
 export function guideTargets(){
+ resize()
  const {width,height}=canvas.getBoundingClientRect()
- const k=width/Math.max(8.55,10.65*width/height)
- const spot=(x,y,z,r)=>({x:width/2+x*k,y:height/2+(1.85-y+.3*z)*k/Math.hypot(1,.3),r:r*k})
- return {head:spot(0,2.72,.15,1.69),comb:spot(-1.7,1,2.5,.81)}
+ const k=width/W,eye=homeHeight(),tilt=homeTilt()
+ const spot=(x,y,z,r)=>({x:width/2+x*k,y:height/2+(eye-y+tilt*z)*k/Math.hypot(1,tilt),r:r*k})
+ const size=base.scale.x
+ const p=calendar.position,scale=panel.scale
+ return {
+  head:spot(0,base.position.y+2.37*size,.13*size,1.69*size),
+  comb:spot(-1.7,1,2.5,.87),
+  calendar:spot(p.x*scale.x,p.y*scale.y,p.z,1.4*calendar.scale.x*scale.x)
+ }
 }
 function touchPoint(e){
  const point=head.getWorldPosition(new T.Vector3()).project(cam)
@@ -518,24 +668,30 @@ function stroke(e){
 }
 let yaw=0,destination=0,drag=null
 const turn=PI/2
-import {picture,iconHTML} from './pictures.js'
-const roomIcons=['cat','medal0','⭐','basket']
-const roomNames=['回家','荣誉墙','任务','玩具箱']
-// Left and right follow the child's view. The box is a shortcut, not a fourth wall.
-const neighbors=[[1,3],[2,0],[1,0]]
+import {picture} from './pictures.js'
+const roomNames=['小屋','绘本和书桌','冰箱和扭蛋机','神秘帐篷和荣誉墙']
+const roomAt=step=>((step%4)+4)%4
 let current=-1
 const fill=new T.DirectionalLight(0xfff9ed,0)
 scene.add(fill)
+// Keep the camera angle continuous. Only wrap the index used to choose a wall.
 export function goRoom(n){
- destination=n*turn
+ const here=yaw/turn
+ destination=(n+4*Math.round((here-n)/4))*turn
 }
+export function turnRoom(side){
+ if(drag||finger!==null)return
+ destination=(Math.round(destination/turn)-side)*turn
+}
+function homeHeight(){return 2.62+.7*portrait}
+function homeTilt(){return .30+.166*portrait}
 function orbit(dt){
- yaw+=(destination-yaw)*(drag?1:1-Math.exp(-dt*8))
+ yaw+=(destination-yaw)*(drag?.moving?1:1-Math.exp(-dt*9))
  const near=Math.round(yaw/turn)
- const idx=(near%4+4)%4
+ const idx=roomAt(near)
  const focus=smooth(1-Math.cos(yaw),0,.95)
- const height=1.85+2.79*focus
- const elevation=.30+.24*focus
+ const height=homeHeight()*(1-focus)+(4.64+.44*portrait)*focus
+ const elevation=homeTilt()*(1-focus)+(.54+.16*portrait)*focus
  const cx=0,cz=0
  cam.position.set(cx+42*Math.sin(yaw),height+42*elevation,cz+42*Math.cos(yaw))
  cam.lookAt(cx,height,cz)
@@ -547,22 +703,21 @@ function orbit(dt){
   const facing=Math.cos(i*turn-yaw)
   if(i!==0&&i!==2){side.visible=facing>.001;return}
   // Lower the window and its wall as a single cutaway before they can block the room.
-  const reveal=smooth(facing,-.10,.28)
+  const reveal=smooth(facing,.015,.35)
   const wallPanel=side.children[0]
   wallPanel.visible=reveal>.001
-  wallPanel.position.y=-16.5*(1-reveal)
-  side.visible=facing>-.10
+  wallPanel.position.y=-16.5*wallPanel.scale.y*(1-reveal)
+  side.visible=facing>.015
   if(i===0)left.visible=right.visible=facing>.25
-  else entry.visible=facing>0
+
  })
  if(current!==idx){
   current=idx
   document.body.dataset.view=idx
   for(const b of document.querySelectorAll('[data-side]')){
-   const j=neighbors[idx][b.dataset.side==='-1'?0:1]
-   b.querySelector('span').innerHTML=iconHTML(roomIcons[j])+'<em>'+roomNames[j]+'</em>';b.setAttribute('aria-label',roomNames[j])
-   b.dataset.go=j===3?'care':j
-   b.querySelector('b').hidden=j===3
+   const side=Number(b.dataset.side)
+   const name=roomNames[roomAt(idx-side)]
+   b.setAttribute('aria-label',(side<0?'向左转到':'向右转到')+name)
   }
  }
  const overlay=document.querySelector('#hint')
@@ -598,35 +753,44 @@ function petPart(e){
 canvas.onpointerdown=e=>{
  if(!e.isPrimary||e.button!==0)return
  if(toysRoom.down(e,current))return
- if(current===0&&!Number(document.body.dataset.guide)&&toysRoom.pickUp(e))return
+ if(!Number(document.body.dataset.guide)&&toysRoom.pickUp(e,current))return
  touchPart=petPart(e)
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,anchor:Math.round(destination/turn),moving:false,body:touchPart}
+ canvas.setPointerCapture(e.pointerId)
  if(touchPart==='head'||touchPart==='cheek'){
   finger=e.pointerId
-  canvas.setPointerCapture(finger)
   stroke(e)
- }else{
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:yaw,moving:false,body:touchPart}
-  canvas.setPointerCapture(e.pointerId)
  }
+}
+function trackTurn(e){
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+ // Short strokes still pet the kitten. A deliberate sideways sweep turns the room.
+ const threshold=drag.body?Math.min(105,viewportWidth*.22):8
+ if(!drag.moving&&Math.abs(dx)>threshold&&Math.abs(dx)>Math.abs(dy)*1.2&&!Number(document.body.dataset.guide)){
+  drag.moving=true
+  drag.start=yaw
+  finger=null
+ }
+ if(drag.moving){
+  const travel=Math.min(450,viewportWidth*.62)
+  destination=drag.start+T.MathUtils.clamp(dx/travel,-1,1)*turn
+ }else if(finger===e.pointerId)stroke(e)
 }
 canvas.onpointermove=e=>{
  if(toysRoom.move(e))return
- if(finger===e.pointerId)return stroke(e)
- if(!drag||drag.id!==e.pointerId)return
- const dx=e.clientX-drag.x
- if(!drag.body&&!Number(document.body.dataset.guide)&&Math.abs(dx)>7)drag.moving=true
- if(drag.moving)destination=T.MathUtils.clamp(drag.angle+dx*turn/Math.min(480,viewportWidth*.62),0,2*turn)
+ if(drag?.id===e.pointerId)trackTurn(e)
 }
 canvas.onpointerup=e=>{
  if(toysRoom.up(e))return
- if(finger===e.pointerId){window.pat(touchPart);return}
  if(!drag||drag.id!==e.pointerId)return
+ trackTurn(e)
  const d=drag;drag=null
  if(d.moving){
-  const delta=destination-d.angle
-  const steps=Math.round(destination/turn)
-  destination=T.MathUtils.clamp(Math.abs(delta)>.34&&steps===Math.round(d.angle/turn)?steps+Math.sign(delta):steps,0,2)*turn
- }else if(Math.abs(e.clientY-d.y)<12){
+  const dx=e.clientX-d.x
+  const step=Math.abs(dx)>=Math.min(65,viewportWidth*.12)?Math.sign(dx):0
+  destination=(d.anchor+step)*turn
+ }else if(finger===e.pointerId)window.pat(touchPart)
+ else if(Math.abs(e.clientY-d.y)<12){
   if(d.body){if(lie>.4)action('wake');else window.pat(d.body)}
   else pick(e)
  }
@@ -746,7 +910,7 @@ export function bake(){
 const floorCut=new T.Plane(new T.Vector3(0,1,0),0)
 r.localClippingEnabled=true
 const cutawayMaterials=new Map()
-for(const section of [panel,taskWall])section.traverse(object=>{
+for(const section of [panel,oppositeWall])section.traverse(object=>{
  if(!object.isMesh)return
  const material=object.material
  if(!cutawayMaterials.has(material)){

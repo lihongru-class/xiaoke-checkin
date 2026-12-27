@@ -1,6 +1,4 @@
 <meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>小可打卡 · 橘子的小屋</title>
-<link rel="preload" as="image" href="./story-art/01-empty.webp" fetchpriority="high">
-<link rel="preload" as="image" href="./story-art/01-hidden.webp">
 <link rel="icon" type="image/svg+xml" href="./brand/cat.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./brand/home-cat-180.png">
 <link rel="manifest" href="./brand/site.webmanifest">
@@ -33,7 +31,8 @@ nav i{font-size:clamp(34px,5vw,48px);margin-bottom:4px}
 #toast:empty{display:none}
 @keyframes pop{from{opacity:0;scale:.7}to{opacity:1;scale:1}}
 dialog{color:inherit;border:none;border-radius:36px;padding:22px;width:min(94vw,490px);max-height:91dvh;text-align:center;background:#fff6e3;box-shadow:0 16px 60px #57321340}
-dialog[open]{animation:pop .24s}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:fadePanel .15s ease-out}}
+@keyframes fadePanel{from{opacity:.48}to{opacity:1}}
 dialog::backdrop{background:#492f274f;backdrop-filter:blur(6px)}
 h2{margin:0 auto;font-size:23px}
 .row{justify-content:center;margin:14px 0;flex-wrap:wrap}
@@ -54,13 +53,17 @@ label{font-size:14px;display:block;text-align:left;flex:1}
 @media(max-width:640px){header{gap:6px}header button{padding:8px;min-width:44px;min-height:44px}.pill{padding:5px 10px;gap:4px;font-size:15px}header i{font-size:26px}#money{font-size:17px}nav{bottom:4vh;width:95%;justify-content:space-evenly}nav button{font-size:14px}#tasks{position:absolute;bottom:calc(100% + 16px);font-size:18px;padding:7px;width:195px}#tasks i{font-size:23px}#hint{bottom:32%;padding:7px 12px;font-size:14px}}
 @media(max-height:620px){#hint{display:none}nav{bottom:3vh}nav button{padding:4px;font-size:13px;width:60px}nav i{font-size:27px}#draw i{height:33px}#tasks{position:static;font-size:16px;width:136px;padding:6px}header{top:8px}.pill{padding:4px 9px}header i{font-size:24px}}
 </style>
-<header><button class=pill id=profile data-a="history"></button><button class=pill id=money data-a="history"></button><button id=sound aria-label="语音" data-a="sound"></button><button id="night" data-a="night" aria-label="夜晚模式" aria-pressed="false"></button><button data-a="parent" aria-label="家长设置">⚙️</button></header>
-<div id=hint></div><div id=toast role=status></div>
-<nav aria-label="转动小屋">
-<button data-side="-1"><b>‹</b><span>荣誉墙</span></button>
+<header><button class=pill id=profile data-a="study"></button><button class=pill id=money data-a="purse" aria-label="星星账本"></button><button id=sound aria-label="语音" data-a="sound"></button><button id="night" data-a="night" aria-label="夜晚模式" aria-pressed="false"></button><button data-a="parent" aria-label="家长设置">⚙️</button></header>
+<button id="review" data-a="batch" hidden></button><div id=hint></div><div id=toast role=status></div>
+<div role="group" aria-label="转动小屋" class="room-turns">
+<button data-side="-1" aria-label="向左转到绘本和书桌"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button>
+<button data-side="1" aria-label="向右转到神秘帐篷和荣誉墙"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+</div>
+<nav aria-label="小屋菜单">
+<button data-a="home" id="homeKey" aria-label="回小屋"></button>
 <button id="tasks" data-a="tasks"></button>
+<button id="quickClock" data-a="clock" aria-label="专注计时"></button>
 <button data-a="store" aria-label="商城"><i></i></button>
-<button data-side="1"><span>玩具箱</span><b>›</b></button>
 </nav>
 <div id="guide-mark" hidden></div>
 <section id="guide" aria-live="polite" hidden></section>

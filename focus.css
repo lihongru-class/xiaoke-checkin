@@ -1,0 +1,286 @@
+/* The dock and the task book use the same picture vocabulary. */
+.sign{width:26px;height:26px;vertical-align:middle;flex:none}
+body nav[aria-label]{display:flex;gap:6px;justify-content:center;align-items:center;background:#fff9eafa;border:2px solid white;padding:7px;border-radius:36px;width:max-content;max-width:98vw;bottom:max(3.4dvh,env(safe-area-inset-bottom));box-shadow:0 5px #eac696,0 14px 24px #78462d30}
+body nav[aria-label] button,body nav[aria-label] #tasks{height:62px;min-height:48px;padding:0 14px;gap:6px;box-shadow:none;background:transparent;border:0;white-space:nowrap;font-size:16px;min-width:48px}
+body nav[aria-label] button:hover{background-color:#f7e9d4}
+body nav[aria-label] #tasks{background:linear-gradient(#29bca5,#0d9487);color:white;font-size:18px;box-shadow:inset 0 2px #8de9d5,0 4px #08786f;position:static;padding:0 20px;margin:0 0 4px}
+body nav[aria-label] #tasks b{font-size:16px;background:#00685b66;border-radius:18px;padding:4px 9px}
+body nav #homeKey img{width:35px;height:35px}
+body nav[aria-label] #quickClock .sign,.watch .sign{stroke:#924631;fill:#ffc874}
+body nav[aria-label] #quickClock.ticking{background:#ffe7a2}
+body nav #quickClock .sign{width:32px;height:32px}
+body[data-holding]:not([data-holding=""]) nav[aria-label] :is(#quickClock,#homeKey){display:none}
+body header{max-width:1040px;top:max(2.4dvh,env(safe-area-inset-top))}
+body #hint{bottom:20dvh}
+dialog[data-page]{border:3px solid #fffdf6;box-shadow:0 7px #e5b887,0 22px 55px #47200f44}
+dialog[data-page]::backdrop{background:#34251b52;backdrop-filter:blur(5px)}
+dialog[data-page] .line h2{font-size:clamp(18px,4vw,24px)}
+dialog[data-page] .line button{min-height:44px;min-width:44px}
+dialog[data-page=board][open]{display:flex;flex-direction:column;overflow:hidden;width:min(95vw,562px);max-height:94dvh;border:6px solid #e8ac77;border-radius:34px;background:#245d52;padding:14px 16px;box-shadow:0 0 0 3px #ffd49e,inset 0 3px 9px #0a372b80,0 10px #b27247,0 25px 60px #38201955;color:#fffcec}
+dialog[data-page=board] .line button{background:#ffffff20;color:#fff7de}
+dialog[data-page=board] .line h2{color:#fff8dd;letter-spacing:2px}
+.track,.todo,.boardFoot,.todo button,.track div,.boardFoot button,.paper>div,.week,.daypick,.balance,.gain,.dialTools button,.parentGrid button{display:flex;align-items:center;justify-content:center;gap:8px}
+.track{margin:4px auto 10px;background:#164e44;border-radius:27px;max-width:100%;padding:4px 14px 4px 5px;gap:12px}
+.track>img{width:38px;height:38px}
+.track div{gap:3px;min-width:0}
+.track b{display:block;min-width:0;width:24px;filter:brightness(0) invert(1);opacity:.21}
+.track b.lit{opacity:1;filter:none}
+.track b img{width:100%;height:auto}
+.track strong{font-size:17px;white-space:nowrap;color:#fff2be}
+.todoList{overflow:auto;overscroll-behavior:contain;display:grid;gap:10px;padding:3px 2px 6px;scrollbar-width:thin;min-height:0}
+.todo{background:#fffaed;color:#5c382c;padding:8px 12px 8px 9px;border-radius:24px;box-shadow:0 4px #123e3452,inset 0 -3px #edddc4;text-align:left;min-height:76px}
+.todo button{padding:0;min-width:0;box-shadow:none;background:none;color:inherit}
+.todo button.listen,.todo button.choose{flex:1;text-align:left;justify-content:flex-start;gap:12px}
+.todo .bubble{border-radius:19px;width:56px;height:56px;flex:none;background:#ffdda7;display:grid;place-items:center}
+.todo:nth-child(5n+2) .bubble{background:#ccece0}
+.todo:nth-child(5n+3) .bubble{background:#cfe8fa}
+.todo:nth-child(5n+4) .bubble{background:#f8d4cb}
+.todo:nth-child(5n) .bubble{background:#e4dcff}
+.todo .bubble img{width:88%;height:88%}
+.todo .label{flex:1;overflow-wrap:anywhere;font-size:18px;line-height:1.2}
+.todo small{display:block;font-size:14px;margin:4px 0 0;color:#875032}
+.todo .watch{width:52px;height:52px;border-radius:18px;background:#ffebc5;gap:1px;flex-direction:column}
+.todo .watch small{line-height:1;margin:0;font-size:13px}
+.todo .stamp,.todo i,.todo .seal{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:white;background:#16aa90;box-shadow:0 4px #09806f,inset 0 2px #76dbc5;flex:none}
+.todo .stamp svg,.todo i svg,.todo .seal svg{height:32px;width:32px;stroke-width:3.5}
+.todo i{background:#f5e9d4;color:transparent;box-shadow:inset 0 2px 4px #5f413a30}
+.todo .picked i,.todo .seal{background:#03947a;color:white;box-shadow:none}
+.todo.stamped{background:#d1ebd3;box-shadow:none}
+.todo.stamped .label{color:#34705b}
+.todo .seal{border:3px dashed #2e9775;background:none;color:#2e9775;rotate:-10deg}
+.boardFoot{padding-top:13px;gap:12px}
+.boardFoot button{color:#6d422a;padding:8px 17px;background:#fff6df}
+.boardFoot .batch,.boardFoot button.primary{background:#ffd170;color:#623715;box-shadow:0 4px #daa048}
+.boardFoot button:disabled{cursor:default}
+.empty{padding-block:30px}.empty>img,.trophy img{width:100px;height:100px}
+dialog[data-page=dial]{width:min(94vw,460px);background:linear-gradient(#fff6df,#fffaf2)}
+.focusLayout{display:grid;justify-items:center}
+.face{--arc:360deg;display:grid;place-items:center;background:conic-gradient(#16ac92 var(--arc),#f4e6ce 0);border-radius:50%;width:min(65vw,39dvh,296px);aspect-ratio:1;margin:26px auto 22px;box-shadow:0 0 0 7px white,0 7px 0 7px #edcfaa,0 14px 34px #b6864d38}
+.face>div{width:86%;height:86%;border-radius:50%;background:#fff9e9;display:grid;place-content:center;position:relative;box-shadow:inset 0 3px 10px #85542f20}
+.face img{width:34%;height:auto;position:absolute;top:-16%;left:33%;animation:peek 4s ease-in-out infinite;transform-origin:bottom}
+@keyframes peek{45%,100%{transform:rotate(0)}53%{transform:rotate(6deg)}61%{transform:rotate(-4deg)}}
+.face.rest{filter:saturate(.5)}.face.rest img{animation:none}
+#tick{font-size:clamp(34px,min(13vw,8dvh),65px);font-variant-numeric:tabular-nums;color:#27564b;letter-spacing:-1px}
+.face small{color:#95714f}
+.dialTools{width:100%;display:grid;gap:10px;align-content:center;margin-top:10px}
+.minutes,.parentGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.minutes button,.week button,.week label{padding:0;min-width:0;background:#f7e7ce;border-radius:15px;min-height:44px;font-size:16px}
+.minutes button.selected,.week button.selected,.week label:has(:checked){color:white;background:#0d9984;box-shadow:0 3px #0c776c}
+button.big{width:68px;height:64px;border-radius:50%}
+.big svg{width:31px;height:31px}
+#adjust form{display:flex;align-items:center;gap:10px}
+#adjust button{white-space:nowrap}
+.gain,.balance{font-size:32px;font-weight:900;color:#965817;margin-block:10px}
+.balance img,.gain img{height:42px;width:42px}
+.parentGrid{grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
+.parentGrid button{font-size:15px;background:#d3f0e5;color:#235449}
+.parentGrid button:nth-child(2),.parentGrid button:nth-child(3){background:#ffebc2;color:#86522e}
+.paper{margin:16px auto;display:grid;gap:6px;text-align:left;overflow-wrap:anywhere}
+.paper>div{background:#fffdf7;justify-content:flex-start;padding:8px 10px;border-radius:16px;min-height:46px}
+.paper b{margin-left:auto;white-space:nowrap;color:#15776a}
+.paper span{min-width:0}
+.paper small,.week small{display:block;font-size:12px;margin:3px 0 0}
+.paper button{padding:5px;box-shadow:none;flex-shrink:0}
+.paper button:first-child{flex:1;text-align:left;min-width:0;background:none;overflow-wrap:anywhere}
+.week{gap:4px;margin:12px 0;display:grid;grid-template-columns:repeat(7,1fr)}
+.week label{display:grid;place-items:center;cursor:pointer}
+.week input{position:absolute;opacity:0;width:1px}
+.week label:focus-within{outline:2px solid #218eb5}
+.daypick,.stats{margin:10px 0}
+.stats{background:#d7efdf;border-radius:20px;padding:15px;color:#255d51}
+.stats p{font-size:14px;margin:7px 0}
+dialog .profile-form .row{margin:0;flex-wrap:nowrap}
+dialog .profile-form label{min-width:0}
+dialog .profile-form input[type=number]{padding:10px}
+dialog .profile-form .picker{width:100%;display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+dialog .profile-form .picker label{min-width:0;display:grid;place-items:center}
+dialog .profile-form .picker img{width:38px;height:38px}
+dialog[data-page=purse] button svg{height:24px}
+@media(max-width:540px){
+ body nav[aria-label]{gap:3px;padding:5px}
+ body nav[aria-label] button,body nav[aria-label] #tasks{padding:0 8px;min-width:44px;height:54px;gap:4px;font-size:15px}
+ body nav[aria-label] #tasks b{font-size:14px;padding:4px 6px}
+ body nav[aria-label] #homeKey span,body nav[aria-label] #quickClock:not(.ticking) span{display:none}
+ body nav #homeKey img,body nav #quickClock .sign{width:29px;height:29px}
+ body nav[aria-label] #quickClock.ticking{flex-direction:column;gap:0;font-size:11px}
+ body nav[aria-label] button[data-a=store]{padding:0 6px}
+ dialog[data-page]{padding:14px}
+ dialog[data-page=board][open]{padding:10px;width:94vw}
+ .todo .label{font-size:16px}
+ .todo button.listen,.todo button.choose{gap:7px}
+ .todo{gap:6px;padding:8px;min-height:68px}
+ .todo .stamp,.todo .seal,.todo .watch,.todo i,.todo .bubble{width:46px;height:46px}
+ .todo .bubble{border-radius:15px}
+ .track{gap:7px}
+ .track>img{height:32px;width:32px}
+ .boardFoot button{padding:7px 12px;font-size:15px}
+ .parentGrid button{font-size:14px;padding:8px}
+}
+@media(max-width:360px){
+ body nav[aria-label] #tasks span{display:none}
+ .todo .label{font-size:14px}
+ .boardFoot button{padding:5px 10px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ dialog[data-page=dial]{width:min(94vw,700px);padding:9px 18px}
+ .focusLayout{grid-template-columns:42% 58%;align-items:center}
+ .face{width:min(29vw,55dvh);margin:16px auto}
+ .minutes{grid-template-columns:repeat(3,1fr)}
+ .dialTools .row{margin:2px}
+ dialog[data-page=board][open]{width:min(94vw,820px);padding:8px 14px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto}
+ .todoList,.boardFoot{grid-column:1/-1}.todoList{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .track{margin:0 auto}.todo{padding:5px;min-height:60px}.todo .label{font-size:14px}
+ body nav[aria-label] button,body nav[aria-label] #tasks{height:45px}
+}
+.todo .bubble{position:relative}
+.todo .bubble .sign{position:absolute;bottom:-2px;right:-3px;border-radius:50%;background:white;color:#76533c;width:20px;height:20px;padding:3px}
+body nav[aria-label] #tasks .sign{color:#fffae6}
+body nav[aria-label] button[data-a=store] i{height:32px}
+body nav[aria-label] #tasks b{line-height:1.3}
+dialog[data-page=board] .boardFoot{flex-shrink:0}
+dialog[data-page=board] .track{flex-shrink:0}
+dialog[data-page=board] .track progress{width:100%}
+dialog[data-page] .line button:focus:not(:focus-visible){outline:0}
+@media (max-width:380px){body header button{padding:6px;min-width:40px}body header{gap:4px}body header .pill{padding-inline:6px}}
+dialog .profile-form label.bedtime-toggle input{width:24px;height:24px;margin:0;flex:none;accent-color:#0d9984}
+dialog .profile-form label.bedtime-toggle{display:flex;gap:12px;align-items:center;min-height:44px;padding:6px 10px;border-radius:16px;background:#fffdf7}
+.week .selected small{color:white}
+#review{position:fixed;left:50%;transform:translateX(-50%);bottom:20dvh;z-index:3;display:flex;align-items:center;gap:7px;background:#ffda7b;white-space:nowrap}
+#review[hidden],body:has(#review:not([hidden])) #hint,body:not([data-view="0"]) #review{display:none}
+@media(max-height:500px){#review{bottom:26dvh}}
+
+.story-placeholder{width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(#bbe1d7,#fff0cb);padding-top:14%}
+.story-placeholder .figurine{width:42%;height:auto;max-height:35dvh;object-fit:contain}
+[data-story-final="true"] .story-placeholder{height:auto;aspect-ratio:1.25}
+
+.room-turns button{position:fixed;z-index:2;top:54%;margin-top:-25px;display:grid;place-items:center;width:50px;height:50px;padding:9px;border-radius:50%;border:2px solid #fffdf3;background:#fff9eae6;color:#81502d;box-shadow:0 3px 0 #b47c5040,0 6px 16px #69451d24}
+.room-turns button:first-child{left:max(2vw,env(safe-area-inset-left))}
+.room-turns button:last-child{right:max(2vw,env(safe-area-inset-right))}
+.room-turns svg{width:100%;height:100%;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:3.6;fill:none;pointer-events:none}
+.room-turns button:hover{background:#fff9ea;color:#148676}
+.room-turns button:active{transform:translateY(2px) scale(.94)}
+body:has(#guide:not([hidden]),#story-intro,dialog[open]) .room-turns,body[data-holding]:not([data-holding=""]) .room-turns{display:none}
+@media(max-width:540px),(max-height:460px){.room-turns button{width:44px;min-width:44px;height:44px;min-height:44px;margin-top:-22px}}
+/* Keep thumbs clear of the cabinet, the toy table and the bottom menu. */
+@media(max-aspect-ratio:4/5){
+ .room-turns button{top:min(76dvh,calc(100dvh - 127px));width:50px;height:50px;margin-top:-25px}
+ body[data-loose=yes] #hint{max-width:calc(100vw - 132px);bottom:max(15dvh,104px)}
+}
+#returnToy:not([hidden]){display:flex;align-items:center;gap:7px;bottom:max(17dvh,100px);background:#fff9e9;border:2px solid white;padding:7px 19px}
+#returnToy .figurine{width:34px;height:34px}
+#returnToy:active{transform:translate(-50%,2px) scale(.95)}
+#toast{pointer-events:none}
+
+/* Permanent snacks */
+.growWallet{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 11px;font-size:15px;background:#e0f5e9;color:#176957}
+.growWallet{margin:10px auto;width:max-content;padding:5px 15px;border-radius:20px;background:#ffeec7;color:#824729}
+dialog[data-page=feed]{width:min(94vw,500px);background:#fff9ec}
+.pantry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;position:relative;margin:16px auto 10px;padding:16px 10px;background:linear-gradient(#c7ebe0,#e4f7ee);border:5px solid #80c5b6;border-radius:26px;box-shadow:inset 0 4px 8px #27766530,0 5px #479b89}
+.pantry button{padding:9px 2px;min-width:0;font-size:clamp(14px,4vw,17px);border-radius:19px;line-height:1.4;box-shadow:0 3px #b0cfc0,0 6px 10px #44998322;border:2px solid white}
+.pantry .hasFood{background:#ffefbd}
+.pantry i{height:auto;margin:0 auto 5px}
+.pantry i .figurine{display:block;width:min(17vw,86px);height:min(17vw,86px);margin:auto}
+.pantry button small{display:block;font-size:13px;font-weight:700;color:#7a593e;margin:4px auto 0}
+.careNote{font-size:14px;line-height:1.55;margin:16px 0 8px}
+dialog[data-page=shop] .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:14px;border-radius:19px;padding:4px 0}
+.tabs button img.figurine{height:30px;width:30px}
+dialog[data-page=shop] .shelves{grid-template-columns:repeat(3,minmax(0,1fr))}
+dialog[data-page=shop] .shelves button{font-size:clamp(14px,4vw,16px);min-width:0}
+@media(max-width:380px){.pantry{gap:5px;padding:9px 5px}.pantry button small{font-size:11px}}
+@media(max-height:500px){.pantry i .figurine{height:42px;width:42px}.pantry{margin:6px auto;padding:6px}.tabs button img.figurine{width:23px;height:23px}dialog[data-page=shop] .tabs button{flex-direction:row;font-size:13px}.careNote{margin-top:10px}.growWallet{margin:6px auto}}
+
+/* Surprise machine and collection */
+.capsuleStage{position:relative;background:radial-gradient(ellipse,#fffbe1 15%,#ffedbe 62%,#ffd998);border-radius:26px;margin:12px auto 4px;padding:15px 0;box-shadow:inset 0 3px 6px #d1986138}
+.capsuleStage .ticket{position:absolute;right:8px;top:8px;display:flex;gap:6px;align-items:center;background:#fffdf0;padding:4px 10px;border-radius:18px;z-index:1;font-weight:800}
+.capsuleStage .ticket img.figurine{width:30px;height:30px}
+.capsuleStage button.dispenser{background:none;box-shadow:none;padding:0;border:0}
+.capsuleStage .dispenser img.figurine,.capsuleStage.reveal>img.figurine{width:min(42vw,30dvh,184px);height:min(42vw,30dvh,184px);filter:drop-shadow(0 9px 5px #b2633f40)}
+.capsuleStage .pips{display:flex;justify-content:center;gap:9px;margin-top:8px}
+.pips i{background:#fffbed;border:2px solid #ebba7d;border-radius:50%;width:16px;height:16px}
+.pips i.lit{background:#36ae9b;border-color:#fffbe2;box-shadow:0 2px 2px #76402938}
+.stickerGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:18px 0}
+.stickerGrid button{background:#fff0c8;border-radius:20px;padding:9px 1px;line-height:1.5;font-size:clamp(13px,3.6vw,16px)}
+.stickerGrid .found:nth-child(2n){background:#dcf5ef}
+.stickerGrid .found:nth-child(3n){background:#ffe1d8}
+.stickerGrid button small{display:block;color:#664439}
+.stickerGrid i{display:grid;place-items:center;font:800 30px system-ui;margin:0 auto 4px}
+.stickerGrid i,.stickerGrid i img.figurine{width:min(17vw,12dvh,76px);height:min(17vw,12dvh,76px)}
+.stickerGrid .mystery{background:#f2ebdc;color:#866e5c}
+.stickerGrid .mystery i{border-radius:50%;border:2px dashed #c7b5a0}
+@media(prefers-reduced-motion:no-preference){
+ .capsuleStage.reveal>img{animation:popGift .62s ease-out}
+ @keyframes popGift{0%{transform:translateY(32px) scale(.2) rotate(-20deg)}55%{transform:translateY(-6px) scale(1.15) rotate(8deg)}82%{transform:scale(.96)}100%{transform:none}}
+}
+
+/* Fixed study, companions, and milestone gifts */
+.blueKitty{filter:hue-rotate(182deg) saturate(.43) brightness(.93);display:inline-block}
+
+.roomGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:15px 0}
+.roomGrid>*,.welcomeGift{font-size:16px;border:2px solid white;border-radius:24px;background:#f9eacb;min-width:0;overflow-wrap:anywhere;padding:9px 5px;line-height:1.5}
+.roomGrid .available:nth-child(1),.roomGrid .chosen{background:#d8f3eb}
+.roomGrid .available:nth-child(2){background:#ffe2d3}
+.roomGrid .available:nth-child(4){background:#dceafc}
+.roomGrid .chosen{border-color:#67c7b0}
+.roomGrid .waiting{background:#f4ecdb}
+.roomGrid .waiting i{filter:saturate(.7)}
+.roomGrid .waiting small,.roomGrid .available small,.roomGrid .chosen small{background:#fffaf1;display:block;margin:3px auto;width:fit-content;padding:1px 11px;border-radius:15px;color:#835737}
+.roomGrid .available small,.roomGrid .chosen small{color:#117960}
+.roomGrid i img.figurine{width:clamp(48px,11dvh,75px);height:clamp(48px,11dvh,75px)}
+.roomGrid i{display:flex;align-items:center;justify-content:center}
+.roomGrid .futureFriend{background:#f6efe0;border:2px dashed #dac3a6;display:grid;justify-content:center;align-content:center;gap:6px;min-height:106px}
+.futureFriend i{border-radius:50%;width:52px;height:52px;background:#e6d7c4;color:white;filter:none;margin:auto}
+.roomGrid .sign,.shelves .sign{width:16px;height:16px;vertical-align:-3px}
+.lockText{background:#f5e7d1;border-radius:21px;padding:6px 16px;display:inline-flex;align-items:center;gap:5px}
+.studioTabs button{display:flex;gap:4px;align-items:center;justify-content:center;min-height:46px}
+.progressLine,.giftText{font-size:15px;margin:14px 0}
+.welcomeGift{display:block;margin:10px auto;padding:8px 14px;background:#fff0be;border:2px solid #f4cf78}
+dialog[data-page=study] .row{margin:0}
+dialog[data-page=study] .row button{font-size:15px}
+dialog[data-page=locked] .prize img{width:93px;height:93px}
+@media(max-width:380px){.studioTabs button{font-size:14px}.studioTabs button img.figurine{width:24px;height:24px}.roomGrid{gap:9px}.progressLine{font-size:13px}}
+@media(max-height:520px){
+ dialog:is([data-page=study],[data-page=cats]){width:min(96vw,670px);padding:10px 15px}
+ dialog:is([data-page=study],[data-page=cats]) :is(.tabs,.progressLine,.roomGrid){margin:6px 0}
+ .roomGrid:not(.scenes){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .roomGrid>*{font-size:14px;padding:4px 1px}
+ .roomGrid i img.figurine{height:42px;width:42px}
+ .studioTabs button{min-height:36px}
+ dialog[data-page=study] .row button{padding:7px 11px}
+}
+/* One square sheet, six 3:2 pages. Slight inset eliminates neighboring edge pixels. */
+.bookArt{position:relative;overflow:hidden;border-radius:17px;aspect-ratio:1.5;width:100%;isolation:isolate;pointer-events:none}
+.bookArt img{position:absolute;width:202%;height:303%;max-width:none;top:calc(-.5% - var(--row)*101%);left:calc(-.5% - var(--col)*101%);object-fit:fill}
+button.bookCover{padding:10px 10px 18px 17px;display:block;margin:17px auto 22px;width:min(90%,49dvh,340px);border-radius:9px 24px 24px 9px;background:#ffd7a1;border-left:10px solid #ec825b;box-shadow:inset 0 1px white,0 3px #fff8d9,0 5px #e1bb8a,0 9px #e68765,0 15px 18px #91431926}
+.bookCover strong{display:block;font-size:21px;margin:13px 0 7px}
+.bookCover small{font-size:15px;color:#835035}
+dialog[data-page=read]{width:min(94vw,780px,calc(145dvh - 345px));padding:16px 21px 20px;background:#fffaec}
+dialog[data-page=read] .line{margin-bottom:10px}
+.spread{touch-action:pan-y;overflow:hidden}
+.spread .bookArt{pointer-events:auto;touch-action:pan-y}
+.spread p{line-height:1.62;font-size:clamp(16px,min(3.8vw,2.9dvh),23px);margin:14px 0 12px}
+.readControls{display:flex;align-items:center;justify-content:center;gap:12px}
+.readControls button{display:grid;place-items:center;padding:9px;border-radius:50%;width:50px;height:50px}
+.readControls .sign{width:26px;height:26px}
+.readControls .nextPage svg{transform:rotate(180deg)}
+.readControls .primary{border-radius:28px;width:82px}
+.readControls strong{min-width:60px;font-variant-numeric:tabular-nums}
+.readAloud[aria-pressed=true]{background:#ffe096}
+.audioNote:not(:empty){margin:10px 0 2px}
+dialog[data-page=bookDone] .bookArt{max-width:min(350px,47dvh);margin:16px auto}
+@media(prefers-reduced-motion:no-preference){.spread .bookArt{animation:leafIn .32s ease-out;transform-origin:left center}@keyframes leafIn{0%{opacity:.5;transform:perspective(750px) rotateY(16deg)}100%{opacity:1;transform:none}}}
+@media(max-height:585px) and (orientation:landscape){
+ dialog[open][data-page=read]{display:grid;grid-template-columns:1.12fr 1fr;grid-template-rows:auto 1fr auto;align-items:center;width:min(97vw,940px);max-height:96dvh;padding:12px 14px 15px;gap:4px 15px;border-radius:22px}
+ dialog[data-page=read] .line{grid-area:1/2;margin:0}
+ .spread{display:contents}
+ .spread p{touch-action:pan-y}
+ .spread .bookArt{grid-area:1/1/4/2;max-width:129dvh}
+ .spread p{grid-area:2/2;margin:0;font-size:clamp(15px,2.35vw,21px);line-height:1.52}
+ .readControls{grid-area:3/2;gap:6px}
+ .readControls button{width:44px;height:44px}
+ .readControls .primary{width:58px}
+ .readControls strong{min-width:42px;font-size:14px}
+ .audioNote{grid-area:4/2}
+ dialog[open][data-page=library] .bookCover{width:min(70%,60dvh);margin:6px auto 11px;padding:7px}
+ .bookCover strong,.giftText{margin:6px 0;font-size:15px}
+}
+@media(max-width:600px) and (orientation:portrait){dialog[data-page=read]{width:96vw;padding:13px 12px 19px}.readControls{gap:8px}.spread p{font-size:clamp(15px,4.4vw,20px)}}
